@@ -110,7 +110,7 @@ Both apps compile, pass Android Lint, and their unit tests pass. CI builds them 
 
 They have been run on emulators, not on a real television or phone:
 
-- **Phone** (Android 14): signing in, signing in with two-step sign-in (the code line appears once the password is right), the home page, search, the saved list, settings, a title page, and playing a video from a local server.
+- **Phone** (Android 14): signing in, signing in with two-step sign-in (the code line appears once the password is right), the home page, search, the saved list, settings, a title page, playing a video from a local server, and choosing a profile with a PIN (a wrong PIN is refused, the right one lets in).
 - **Television** (Android 13 TV): the sign-in code, approving it, the home page, the tabs with the D-pad alone, settings with its questions, a title page and playing a video.
 
 Running them found three faults that made both apps unusable, which no test or build could have shown, and each now has a test:
@@ -124,4 +124,9 @@ A second round found two smaller things, both fixed:
 - **No focus on the television.** Nothing was focused when a screen opened, so the first press of the D-pad only showed where the focus was. Now the tab of the screen holds the focus on the pages with the tab bar (left and right change the tab, down goes into the page), and the sign-in screen, the profiles, a title and the questions of the settings start on their first button. The question "Forget this service?" starts on "No", so a second press of OK changes nothing.
 - **A service with no live channels** was shown in the colour of an error with "Try again". It now says there are no channels right now.
 
-Not checked: live channels with something on them (the service used had none), profiles with a PIN, ads, the television's search and saved list, a real television's remote and launcher, a real phone being turned, and a physical device of any kind. Focus on a real television should be judged by hand.
+A third round, on the phone, found two more:
+
+- **A profile with a PIN could not be chosen.** The API says `locked` and the apps read `hasPin`, so they never asked for the PIN and the server's refusal was shown as an error (`ProfileModelTest`). They now ask for it, and also when the PIN was set after the list was read.
+- **The headings and names of the start screens were black on black.** A screen made of a plain box has no text colour of its own, so "Who is watching?", the names under the profiles and the hints could not be read.
+
+Not checked: live channels with something on them (the service used had none), a profile with a PIN on the television, ads, the television's search and saved list, a real television's remote and launcher, a real phone being turned, and a physical device of any kind. Focus on a real television should be judged by hand.

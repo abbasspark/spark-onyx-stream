@@ -207,7 +207,8 @@ data class Profile(
     /** The name of a picture, such as "fox". Null: the first letter of the name. */
     val avatar: String? = null,
     val isKids: Boolean = false,
-    val hasPin: Boolean = false,
+    /** Whether choosing it asks for a PIN. The API calls this "locked". */
+    val locked: Boolean = false,
     val audioLanguage: String? = null,
     val subtitleLanguage: String? = null,
 )

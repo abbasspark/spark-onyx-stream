@@ -362,7 +362,7 @@ class StartUpModel(
         when (val answer = container.api.profiles()) {
             is Answer.Ok -> {
                 val profiles = answer.value.profiles
-                if (profiles.size == 1 && !profiles[0].hasPin) {
+                if (profiles.size == 1 && !profiles[0].locked) {
                     // One profile without a PIN is not a question worth asking.
                     choose(profiles[0])
                     return
@@ -382,7 +382,7 @@ class StartUpModel(
     }
 
     fun choose(profile: Profile) {
-        if (profile.hasPin) {
+        if (profile.locked) {
             state.update { current ->
                 val step = current.step as? Step.ChoosingProfile ?: Step.ChoosingProfile()
                 current.copy(step = step.copy(asking = profile, trouble = null))
@@ -410,7 +410,12 @@ class StartUpModel(
                 }
                 is Answer.Refused -> state.update { current ->
                     val step = current.step as? Step.ChoosingProfile ?: Step.ChoosingProfile()
-                    current.copy(step = step.copy(trouble = answer.message))
+                    if (answer.code == PIN_REQUIRED && pin == null) {
+                        // A PIN was put on the profile after the list was read: ask for it now.
+                        current.copy(step = step.copy(asking = profile, trouble = null))
+                    } else {
+                        current.copy(step = step.copy(trouble = answer.message))
+                    }
                 }
                 is Answer.TooOld ->
                     state.update { it.copy(step = Step.TooOld(answer.message, answer.updateUrl)) }
@@ -446,3 +451,6 @@ class StartUpModel(
         }.take(60)
     }
 }
+
+/** What the API answers when a profile with a PIN is chosen without it. */
+private const val PIN_REQUIRED = "pin_required"

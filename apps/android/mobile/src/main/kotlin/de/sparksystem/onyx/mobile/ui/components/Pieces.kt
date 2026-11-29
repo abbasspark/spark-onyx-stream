@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -124,27 +126,30 @@ fun Page(
             .padding(horizontal = GUTTER, vertical = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.widthIn(max = 460.dp),
-        ) {
-            BandMark(width = 40)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = heading,
-                style = MaterialTheme.typography.displayMedium,
-                textAlign = TextAlign.Center,
-            )
-            if (note != null) {
+        // A Box is not a Surface: without this, text with no colour of its own is black on black.
+        CompositionLocalProvider(LocalContentColor provides Onyx.vein) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.widthIn(max = 460.dp),
+            ) {
+                BandMark(width = 40)
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Onyx.smoke,
+                    text = heading,
+                    style = MaterialTheme.typography.displayMedium,
                     textAlign = TextAlign.Center,
                 )
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Onyx.smoke,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                content()
             }
-            content()
         }
     }
 }
