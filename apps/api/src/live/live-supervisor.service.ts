@@ -101,7 +101,8 @@ export class LiveSupervisorService implements OnModuleInit, OnApplicationShutdow
     }
     this.subscriber?.disconnect();
     // The channels stay enabled: another live process, or this one after a restart, runs them.
-    await Promise.all([...this.running.keys()].map((id) => this.halt(id)));
+    // What a channel kept stays on disk: the next process takes it up, as a restart of the stream does.
+    await Promise.all([...this.running.keys()].map((id) => this.halt(id, true, false)));
   }
 
   /** Channels this process runs right now. */
@@ -204,6 +205,8 @@ export class LiveSupervisorService implements OnModuleInit, OnApplicationShutdow
           this.config.live.segmentSeconds,
           this.config.live.playlistSegments,
         ),
+        // A channel that lets viewers go back keeps what it sent when its stream restarts.
+        window: channel.dvrMinutes > 0 ? { maxAgeMs: channel.dvrMinutes * 60_000 } : undefined,
         engine: this.engine,
         onState: (state) => void this.save(channel.id, runner, state),
       });
@@ -223,16 +226,18 @@ export class LiveSupervisorService implements OnModuleInit, OnApplicationShutdow
   }
 
   /** Stops the process of a channel and gives the channel up. */
-  private async halt(id: string, release = true): Promise<void> {
+  private async halt(id: string, release = true, clear = true): Promise<void> {
     const running = this.running.get(id);
     if (!running) {
       return;
     }
     this.running.delete(id);
     await running.runner.stop();
-    await rm(channelDirectory(this.config.live.path, id), { recursive: true, force: true }).catch(
-      () => undefined,
-    );
+    if (clear) {
+      await rm(channelDirectory(this.config.live.path, id), { recursive: true, force: true }).catch(
+        () => undefined,
+      );
+    }
     if (release) {
       await this.redis.del(lockKey(id), healthKey(id)).catch(() => undefined);
     }

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { MediaInfo } from '../processing/media/media-info.js';
 import {
   ChannelRunner,
@@ -46,7 +49,11 @@ class FakeEngine implements LiveEngine {
     ]);
   }
 
-  async prepare(): Promise<void> {}
+  prepared: { keep?: boolean }[] = [];
+
+  async prepare(_directory?: string, options: { keep?: boolean } = {}): Promise<void> {
+    this.prepared.push(options);
+  }
 
   start(args: string[], handlers: LiveProcessHandlers) {
     const entry = { args, handlers, stopped: false };
@@ -400,5 +407,87 @@ describe('ChannelRunner', () => {
       await vi.advanceTimersByTimeAsync(10_000);
       expect(engine.probes).toBe(0);
     });
+  });
+});
+
+describe('a channel that lets viewers go back', () => {
+  let directory: string;
+  const until = async (what: string, done: () => boolean | Promise<boolean>) => {
+    for (let waited = 0; waited < 5000; waited += 50) {
+      if (await done()) {
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(`Timed out waiting for ${what}`);
+  };
+
+  beforeEach(async () => {
+    directory = await mkdtemp(path.join(tmpdir(), 'onyx-runner-window-'));
+  });
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  it('keeps what it sent when its stream restarts', async () => {
+    const engine = new FakeEngine();
+    const runner = new ChannelRunner({
+      source: parseSource('https://example.com/live.m3u8'),
+      directory,
+      processing: { mode: 'COPY', qualities: [] },
+      preset: 'veryfast',
+      segmentSeconds: 2,
+      playlistSegments: 100,
+      window: { maxAgeMs: 60_000 },
+      engine,
+      onState: () => undefined,
+    });
+    runner.start();
+    await until('the first process', () => engine.processes.length === 1);
+    // FFmpeg writes the playlist of its run under a name of its own, which is composed into the served one.
+    expect(engine.last.args.join(' ')).toContain(path.join(directory, 'run.work'));
+    expect(engine.prepared).toEqual([{ keep: true }]);
+
+    await writeFile(
+      path.join(directory, 'run.work'),
+      '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-MAP:URI="init-a.mp4"\n#EXTINF:2.0,\nseg-5.m4s\n',
+    );
+    await until('the playlist players read', () =>
+      readFile(path.join(directory, 'index.m3u8'), 'utf8').then(
+        (text) => text.includes('seg-5.m4s'),
+        () => false,
+      ),
+    );
+
+    engine.last.handlers.onExit(1);
+    await until('the second process', () => engine.processes.length === 2);
+    expect(runner.snapshot().log).toContain('Taking up what the channel kept of its last run');
+    expect(await readFile(path.join(directory, 'index.m3u8'), 'utf8')).toContain('seg-5.m4s');
+
+    const stopping = runner.stop();
+    engine.last.handlers.onExit(255);
+    await stopping;
+  }, 10_000);
+
+  it('writes the playlist where players read it when the channel keeps nothing', async () => {
+    const engine = new FakeEngine();
+    const runner = new ChannelRunner({
+      source: parseSource('https://example.com/live.m3u8'),
+      directory,
+      processing: { mode: 'COPY', qualities: [] },
+      preset: 'veryfast',
+      segmentSeconds: 2,
+      playlistSegments: 6,
+      engine,
+      onState: () => undefined,
+    });
+    runner.start();
+    await until('the first process', () => engine.processes.length === 1);
+    expect(engine.last.args.join(' ')).toContain(path.join(directory, 'index.m3u8'));
+    expect(engine.prepared).toEqual([{ keep: false }]);
+
+    const stopping = runner.stop();
+    engine.last.handlers.onExit(255);
+    await stopping;
   });
 });

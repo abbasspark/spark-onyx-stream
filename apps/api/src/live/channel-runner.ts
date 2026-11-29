@@ -4,6 +4,7 @@ import type { MediaInfo } from '../processing/media/media-info.js';
 import {
   buildLiveArgs,
   type ChannelProcessing,
+  describePlan,
   type OutputPlan,
   planOutput,
   type SourceStreams,
@@ -12,6 +13,7 @@ import {
 import type { EncoderState } from './ingest-client.js';
 import type { LiveProgress } from './live-progress.js';
 import type { LiveSource } from './live-source.js';
+import { fingerprintOf, WindowKeeper } from './live-window.js';
 
 /** Waits between attempts in seconds. The last one repeats for as long as the source is away. */
 export const RETRY_DELAYS_SECONDS = [1, 2, 5, 10, 30] as const;
@@ -24,6 +26,8 @@ const STALL_MS = 20_000;
 /** Time a new process has to deliver its first data. */
 const FIRST_DATA_MS = 30_000;
 const PROBE_TIMEOUT_MS = 15_000;
+/** How often the window of a channel is composed from what FFmpeg wrote. */
+const COMPOSE_EVERY_MS = 250;
 /** How often a waiting channel asks whether its encoder has connected. */
 const ENCODER_POLL_MS = 1000;
 const LOG_LINES = 60;
@@ -51,8 +55,12 @@ export interface LiveProcessHandlers {
 /** Everything a runner does outside its own memory. Replaced by a fake in tests. */
 export interface LiveEngine {
   probe(source: LiveSource, signal: AbortSignal): Promise<MediaInfo>;
-  /** Empties the output directory of a channel, creating it when missing, and ends what still writes into it. */
-  prepare(directory: string): Promise<void>;
+  /**
+   * Ends what still writes into the output directory of a channel and
+   * creates the directory when missing. It is emptied, unless the window of
+   * the channel is kept.
+   */
+  prepare(directory: string, options?: { keep?: boolean }): Promise<void>;
   /** Starts FFmpeg writing into a prepared directory. */
   start(args: string[], handlers: LiveProcessHandlers, directory: string): LiveProcess;
 }
@@ -86,6 +94,11 @@ export interface RunnerOptions {
   preset: string;
   segmentSeconds: number;
   playlistSegments: number;
+  /**
+   * Set for a channel that lets viewers go back: what it sent is kept when
+   * its stream restarts, if the restart comes within this long.
+   */
+  window?: { maxAgeMs: number };
   engine: LiveEngine;
   /**
    * Set for a channel that an encoder pushes: says whether the encoder is
@@ -120,8 +133,16 @@ export class ChannelRunner {
   private readonly log: string[] = [];
   private speed: number | null = null;
   private lastDataAt: number | null = null;
+  private readonly keeper: WindowKeeper | null;
 
-  constructor(private readonly options: RunnerOptions) {}
+  constructor(private readonly options: RunnerOptions) {
+    this.keeper = options.window
+      ? new WindowKeeper(options.directory, {
+          maxSegments: options.playlistSegments,
+          maxAgeMs: options.window.maxAgeMs,
+        })
+      : null;
+  }
 
   start(): void {
     this.finished ??= this.loop();
@@ -161,8 +182,15 @@ export class ChannelRunner {
 
       try {
         // First, so nothing left over from an earlier run holds on to the source.
-        await this.options.engine.prepare(this.options.directory);
+        await this.options.engine.prepare(this.options.directory, { keep: this.keeper !== null });
         const plan = await this.probe();
+        // What an earlier run sent is only kept for a stream that is made the same way.
+        const kept = await this.keeper?.begin(
+          fingerprintOf(describePlan(plan, this.options.segmentSeconds)),
+        );
+        if (kept) {
+          this.note('Taking up what the channel kept of its last run');
+        }
         this.update({ streams: plan.streams });
         reason = await this.run(plan);
       } catch (error) {
@@ -260,6 +288,10 @@ export class ChannelRunner {
       let lastSaid: string | null = null;
       this.speed = null;
 
+      // Players wait for the playlist they are given to move, so it follows FFmpeg's closely.
+      const composer = this.keeper
+        ? setInterval(() => void this.keeper?.tick(), COMPOSE_EVERY_MS)
+        : null;
       const watchdog = setInterval(() => {
         const limit = this.state.startedAt ? STALL_MS : FIRST_DATA_MS;
         if (!stalled && Date.now() - lastAdvanceAt > limit) {
@@ -275,6 +307,7 @@ export class ChannelRunner {
           playlistSegments: this.options.playlistSegments,
           runId: startedAt.toString(36),
           preset: this.options.preset,
+          keepWindow: this.keeper !== null,
         }),
         {
           onProgress: (progress) => {
@@ -297,7 +330,12 @@ export class ChannelRunner {
           },
           onExit: (code) => {
             clearInterval(watchdog);
+            if (composer) {
+              clearInterval(composer);
+            }
             this.process = null;
+            // The last segments of this run belong to the window the next run takes up.
+            void this.keeper?.tick();
             resolve(
               stalled
                 ? this.state.startedAt

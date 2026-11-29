@@ -4,6 +4,7 @@ import {
   parseDatedSegments,
   pickStart,
   recordingFileName,
+  secondsBeforeBreak,
 } from './recording-plan.js';
 
 const PLAYLIST = `#EXTM3U
@@ -78,5 +79,45 @@ describe('recordingFileName', () => {
     );
     expect(recordingFileName('../../etc/passwd', start)).toBe('etcpasswd-2026-11-22-19-30.mp4');
     expect(recordingFileName('???', start)).toBe('recording-2026-11-22-19-30.mp4');
+  });
+});
+
+describe('restarts of a channel', () => {
+  const KEPT = `#EXTM3U
+#EXT-X-TARGETDURATION:4
+#EXT-X-MEDIA-SEQUENCE:100
+#EXT-X-MAP:URI="init-a.mp4"
+#EXTINF:4.000000,
+#EXT-X-PROGRAM-DATE-TIME:2026-11-22T09:21:17.000+0100
+seg-100.m4s
+#EXTINF:4.000000,
+#EXT-X-PROGRAM-DATE-TIME:2026-11-22T09:21:21.000+0100
+seg-101.m4s
+#EXT-X-DISCONTINUITY
+#EXT-X-MAP:URI="init-b.mp4"
+#EXTINF:4.000000,
+#EXT-X-PROGRAM-DATE-TIME:2026-11-22T09:21:40.000+0100
+seg-110.m4s
+#EXTINF:4.000000,
+#EXT-X-PROGRAM-DATE-TIME:2026-11-22T09:21:44.000+0100
+seg-111.m4s
+`;
+
+  it('marks the first segment after one', () => {
+    const segments = parseDatedSegments(KEPT);
+    expect(segments.map((segment) => segment.breakBefore ?? false)).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('counts the seconds up to the next one, and no further', () => {
+    const segments = parseDatedSegments(KEPT);
+    expect(secondsBeforeBreak(segments, 0)).toBe(8);
+    expect(secondsBeforeBreak(segments, 1)).toBe(4);
+    // A part that starts right after a restart is the new stream, and goes on with it.
+    expect(secondsBeforeBreak(segments, 2)).toBe(Number.POSITIVE_INFINITY);
   });
 });

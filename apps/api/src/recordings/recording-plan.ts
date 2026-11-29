@@ -11,6 +11,8 @@ export interface DatedSegment {
   seconds: number;
   /** When the segment begins, as Unix milliseconds. */
   startsAt: number;
+  /** Set when the stream is a different one from the segment before: a restart of the channel. */
+  breakBefore?: true;
 }
 
 /**
@@ -23,12 +25,15 @@ export function parseDatedSegments(playlist: string): DatedSegment[] {
   let seconds: number | null = null;
   let date: number | null = null;
   let next: number | null = null;
+  let broken = false;
 
   for (const raw of playlist.split('\n')) {
     const line = raw.trim();
     if (line.startsWith('#EXTINF:')) {
       const value = Number.parseFloat(line.slice('#EXTINF:'.length));
       seconds = Number.isFinite(value) && value > 0 ? value : null;
+    } else if (line === '#EXT-X-DISCONTINUITY') {
+      broken = true;
     } else if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) {
       // FFmpeg writes the offset without a colon ("+0100"), which Date does not read.
       const text = line
@@ -39,11 +44,12 @@ export function parseDatedSegments(playlist: string): DatedSegment[] {
     } else if (line.length > 0 && !line.startsWith('#')) {
       const startsAt: number | null = date ?? next;
       if (seconds !== null && startsAt !== null) {
-        segments.push({ name: line, seconds, startsAt });
+        segments.push({ name: line, seconds, startsAt, ...(broken ? { breakBefore: true } : {}) });
         next = startsAt + seconds * 1000;
       }
       seconds = null;
       date = null;
+      broken = false;
     }
   }
   return segments;
@@ -63,6 +69,24 @@ export function pickStart(
     return null;
   }
   return { index, at: (segments[index] as DatedSegment).startsAt };
+}
+
+/**
+ * How many seconds can be copied in one go from a segment on: up to the next
+ * restart of the channel. A file cannot carry on across one, because what
+ * comes after is a different stream. The next part starts there. Infinity
+ * when no restart follows: the part goes on with the channel as it is sent.
+ */
+export function secondsBeforeBreak(segments: readonly DatedSegment[], index: number): number {
+  let seconds = 0;
+  for (let at = index; at < segments.length; at += 1) {
+    const segment = segments[at] as DatedSegment;
+    if (at > index && segment.breakBefore) {
+      return seconds;
+    }
+    seconds += segment.seconds;
+  }
+  return Number.POSITIVE_INFINITY;
 }
 
 /**
