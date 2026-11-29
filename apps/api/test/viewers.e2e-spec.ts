@@ -89,6 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer accounts (e2e)', () => {
         email: 'anna@example.com',
         displayName: 'Anna',
         emailVerified: false,
+        twoFactor: false,
         createdAt: expect.any(String),
       });
       expect(response.body.token).toMatch(/^onyx_view_/);

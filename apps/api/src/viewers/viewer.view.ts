@@ -10,6 +10,8 @@ export interface ViewerView {
   displayName: string;
   /** Whether the viewer showed that the address is theirs. */
   emailVerified: boolean;
+  /** Whether signing in asks for a code from an authenticator app. */
+  twoFactor: boolean;
   createdAt: Date;
 }
 
@@ -19,6 +21,7 @@ export function toViewerView(viewer: Viewer): ViewerView {
     email: viewer.email,
     displayName: viewer.displayName,
     emailVerified: viewer.emailVerifiedAt !== null,
+    twoFactor: viewer.totpEnabledAt !== null,
     createdAt: viewer.createdAt,
   };
 }

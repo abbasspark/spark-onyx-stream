@@ -28,6 +28,7 @@ import {
 } from './viewer.view.js';
 import { ACCESS_SELECT, accessOf, runningAt, type ViewerAccess } from '../billing/entitlement.js';
 import { type OwnedTitle, toOwnedTitles, validAt } from '../purchases/purchase-rules.js';
+import { ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { ViewerDevicesService } from './viewer-devices.service.js';
 import { ViewerEmailService } from './viewer-email.service.js';
 import {
@@ -87,6 +88,7 @@ export class ViewerAuthService {
     @Inject(ViewerEmailService) private readonly emails: ViewerEmailService,
     @Inject(ViewerProfilesService) private readonly profiles: ViewerProfilesService,
     @Inject(ViewerDevicesService) private readonly devices: ViewerDevicesService,
+    @Inject(ViewerTwoFactorService) private readonly twoFactor: ViewerTwoFactorService,
   ) {}
 
   /** What the viewer's subscription opens: everything, or some packages. Null without one. */
@@ -188,6 +190,29 @@ export class ViewerAuthService {
       await this.throttle.recordFailure(key, info.ipAddress);
       // One message for a wrong password, an unknown address and a disabled account.
       throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    // The second step, for a viewer who switched it on. It is asked for only
+    // once the password was right, and a wrong code counts like a wrong password.
+    if (viewer.totpEnabledAt) {
+      if (!input.code) {
+        throw new UnauthorizedException({
+          statusCode: 401,
+          error: 'Unauthorized',
+          code: 'two_factor_required',
+          message: 'Enter the code from your authenticator app',
+        });
+      }
+      if (!(await this.twoFactor.check(viewer, input.code))) {
+        await this.throttle.recordFailure(key, info.ipAddress);
+        throw new UnauthorizedException({
+          statusCode: 401,
+          error: 'Unauthorized',
+          code: 'two_factor_invalid',
+          message:
+            'This code is not right. Codes change every 30 seconds: enter the one shown now.',
+        });
+      }
     }
 
     await this.throttle.reset(key, info.ipAddress);

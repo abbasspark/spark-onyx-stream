@@ -11,6 +11,7 @@ import {
   Lock,
   LockOpen,
   LogOut,
+  ShieldOff,
   Mail,
   MailCheck,
   MailPlus,
@@ -308,6 +309,14 @@ export function ViewersPage() {
     },
     onError,
   });
+  const resetTwoFactor = useMutation({
+    mutationFn: (viewer: Viewer) => viewersApi.resetTwoFactor(viewer.id),
+    onSuccess: (_result, viewer) => {
+      toast.success(`${viewer.displayName} signs in with the password alone and is signed out`);
+      refresh();
+    },
+    onError,
+  });
   const setVerified = useMutation({
     mutationFn: ({ viewer, verified }: { viewer: Viewer; verified: boolean }) =>
       viewersApi.update(viewer.id, { emailVerified: verified }),
@@ -363,6 +372,18 @@ export function ViewersPage() {
     });
     if (confirmed) {
       signOut.mutate(viewer);
+    }
+  };
+  const askResetTwoFactor = async (viewer: Viewer) => {
+    const confirmed = await confirm({
+      title: `Take two-factor sign-in off ${viewer.displayName}?`,
+      description:
+        'Use this when they lost their phone and their recovery codes. They are signed out everywhere, and sign in with the password alone until they set it up again. Make sure the request really comes from them.',
+      confirmLabel: 'Take it off',
+      destructive: true,
+    });
+    if (confirmed) {
+      resetTwoFactor.mutate(viewer);
     }
   };
   const askDelete = async (viewer: Viewer) => {
@@ -445,6 +466,12 @@ export function ViewersPage() {
               <LogOut />
               Sign out everywhere
             </DropdownMenuItem>
+            {viewer.twoFactor ? (
+              <DropdownMenuItem onSelect={() => void askResetTwoFactor(viewer)}>
+                <ShieldOff />
+                Take two-factor sign-in off
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuSeparator />
             {viewer.status === 'ACTIVE' ? (
               <DropdownMenuItem onSelect={() => void askDisable(viewer)}>

@@ -243,12 +243,17 @@ class ApiClient(
      * does: it has a keyboard, and a code flow there would mean reaching for
      * a second device to sign in on the first.
      */
-    suspend fun signIn(email: String, password: String, deviceName: String): Answer<SignIn> = call(
+    suspend fun signIn(
+        email: String,
+        password: String,
+        deviceName: String,
+        code: String? = null,
+    ): Answer<SignIn> = call(
         method = "POST",
         path = "viewer/login",
         body = json.encodeToString(
             LoginBody.serializer(),
-            LoginBody(email, password, phoneDevice(installation(), deviceName)),
+            LoginBody(email, password, phoneDevice(installation(), deviceName), code),
         ),
         withToken = false,
     )
@@ -411,6 +416,8 @@ private data class LoginBody(
     val email: String,
     val password: String,
     val device: DeviceDescription,
+    /** For an account with two-factor sign-in: a code from an app, or a recovery code. */
+    val code: String? = null,
 )
 
 @kotlinx.serialization.Serializable

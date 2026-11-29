@@ -32,6 +32,7 @@ import {
   updateViewerSchema,
 } from './viewer.schemas.js';
 import type { ViewerAdminDetail, ViewerAdminView } from './viewer.view.js';
+import { ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { ViewerEmailService } from './viewer-email.service.js';
 import { ViewersAdminService } from './viewers-admin.service.js';
 
@@ -45,6 +46,7 @@ export class ViewersAdminController {
     @Inject(ViewersAdminService) private readonly viewers: ViewersAdminService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(ViewerEmailService) private readonly emails: ViewerEmailService,
+    @Inject(ViewerTwoFactorService) private readonly twoFactor: ViewerTwoFactorService,
   ) {}
 
   /** Lists the viewers. */
@@ -180,6 +182,20 @@ export class ViewersAdminController {
   ): Promise<{ sessionsEnded: number }> {
     const sessionsEnded = await this.viewers.signOutEverywhere(id);
     await this.record('viewer.sign_out', id, principal, request, { sessionsEnded });
+    return { sessionsEnded };
+  }
+
+  /** Takes two-factor sign-in off a viewer who lost their phone and recovery codes. */
+  @Post(':id/two-factor/reset')
+  @RequirePermissions('viewers:write')
+  @HttpCode(HttpStatus.OK)
+  async resetTwoFactor(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentPrincipal() principal: Principal,
+    @Req() request: Request,
+  ): Promise<{ sessionsEnded: number }> {
+    const sessionsEnded = await this.twoFactor.reset(id);
+    await this.record('viewer.two_factor_reset', id, principal, request, { sessionsEnded });
     return { sessionsEnded };
   }
 

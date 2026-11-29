@@ -36,6 +36,12 @@ import {
   resetViewerPasswordByMailSchema,
   type VerifyViewerEmailInput,
   verifyViewerEmailSchema,
+  type ViewerTwoFactorBeginInput,
+  viewerTwoFactorBeginSchema,
+  type ViewerTwoFactorConfirmInput,
+  viewerTwoFactorConfirmSchema,
+  type ViewerTwoFactorProveInput,
+  viewerTwoFactorProveSchema,
   type LoginViewerInput,
   loginViewerSchema,
   type RegisterViewerInput,
@@ -52,6 +58,7 @@ import {
   ViewerAuthService,
   type ViewerSignIn,
 } from './viewer-auth.service.js';
+import { type ViewerTwoFactorSetup, ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { type EmailChangeResult, ViewerEmailService } from './viewer-email.service.js';
 import {
   type ProfileView,
@@ -69,6 +76,8 @@ const REGISTRATIONS = { name: 'viewer-register', limit: 10, windowSeconds: 3600 
 const SIGN_INS = { name: 'viewer-login', limit: 30, windowSeconds: 300 };
 /** Requests for an email from one address. Each one may send mail to a stranger. */
 const MAIL_REQUESTS = { name: 'viewer-mail', limit: 8, windowSeconds: 900 };
+/** Codes and passwords tried while setting up or switching off two-factor sign-in. */
+const TWO_FACTOR = { name: 'viewer-two-factor', limit: 10, windowSeconds: 900 };
 /** Tries of a link's token from one address. Tokens cannot be guessed; this stops trying anyway. */
 const LINK_USES = { name: 'viewer-link', limit: 20, windowSeconds: 900 };
 
@@ -83,6 +92,7 @@ export class ViewerAuthController {
     @Inject(ViewerSessionService) private readonly viewerSessions: ViewerSessionService,
     @Inject(ViewerEmailService) private readonly emails: ViewerEmailService,
     @Inject(ViewerProfilesService) private readonly profiles: ViewerProfilesService,
+    @Inject(ViewerTwoFactorService) private readonly twoFactor: ViewerTwoFactorService,
   ) {}
 
   /** What the website needs to know to show the right buttons. */
@@ -211,6 +221,75 @@ export class ViewerAuthController {
     // An account is managed from a profile without a limit.
     assertUnrestricted();
     await this.auth.changePassword(identity, body);
+  }
+
+  /** Starts setting up two-factor sign-in: answers the secret for an authenticator app. */
+  @ViewerOnly()
+  @RateLimit(TWO_FACTOR)
+  @Post('two-factor/begin')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async twoFactorBegin(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(viewerTwoFactorBeginSchema)) body: ViewerTwoFactorBeginInput,
+  ): Promise<ViewerTwoFactorSetup> {
+    assertUnrestricted();
+    return this.twoFactor.begin(identity, body.password);
+  }
+
+  /** Switches it on with the first code. Answers the recovery codes, this once. */
+  @ViewerOnly()
+  @RateLimit(TWO_FACTOR)
+  @Post('two-factor/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async twoFactorConfirm(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(viewerTwoFactorConfirmSchema)) body: ViewerTwoFactorConfirmInput,
+  ): Promise<{ recoveryCodes: string[] }> {
+    assertUnrestricted();
+    return this.twoFactor.confirm(identity, body.code);
+  }
+
+  /** Switches it off, with the password and a code. */
+  @ViewerOnly()
+  @RateLimit(TWO_FACTOR)
+  @Post('two-factor/disable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async twoFactorDisable(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(viewerTwoFactorProveSchema)) body: ViewerTwoFactorProveInput,
+  ): Promise<void> {
+    assertUnrestricted();
+    await this.twoFactor.disable(identity, body.password, body.code);
+  }
+
+  /** Makes new recovery codes, with the password and a code. The old ones stop working. */
+  @ViewerOnly()
+  @RateLimit(TWO_FACTOR)
+  @Post('two-factor/recovery-codes')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async twoFactorRecoveryCodes(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(viewerTwoFactorProveSchema)) body: ViewerTwoFactorProveInput,
+  ): Promise<{ recoveryCodes: string[] }> {
+    assertUnrestricted();
+    return this.twoFactor.regenerate(identity, body.password, body.code);
+  }
+
+  /** How many recovery codes are left, for a viewer who has two-factor sign-in on. */
+  @ViewerOnly()
+  @Get('two-factor')
+  @Header('Cache-Control', 'no-store')
+  async twoFactorStatus(
+    @CurrentViewer() identity: ViewerIdentity,
+  ): Promise<{ enabled: boolean; recoveryCodesLeft: number }> {
+    const enabled = identity.viewer.totpEnabledAt !== null;
+    return {
+      enabled,
+      recoveryCodesLeft: enabled ? await this.twoFactor.recoveryCodesLeft(identity.viewer.id) : 0,
+    };
   }
 
   /**

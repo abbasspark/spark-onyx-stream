@@ -473,6 +473,9 @@ export const viewersApi = {
     request<void>(`/v1/viewers/${id}/verification-email`, { method: 'POST' }),
   signOut: (id: string) =>
     request<{ sessionsEnded: number }>(`/v1/viewers/${id}/sign-out`, { method: 'POST' }),
+  /** Takes two-factor sign-in off a viewer who lost their phone and recovery codes. */
+  resetTwoFactor: (id: string) =>
+    request<{ sessionsEnded: number }>(`/v1/viewers/${id}/two-factor/reset`, { method: 'POST' }),
   /** Signs one device out and forgets it. */
   removeDevice: (id: string, deviceId: string) =>
     request<void>(`/v1/viewers/${id}/devices/${deviceId}`, { method: 'DELETE' }),
