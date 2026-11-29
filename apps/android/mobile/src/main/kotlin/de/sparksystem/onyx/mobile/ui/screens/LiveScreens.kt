@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
@@ -81,8 +82,22 @@ fun LineupScreen(state: LiveState, onWatch: (Channel) -> Unit, onRetry: () -> Un
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Trouble(state.trouble ?: "This service has no live channels.")
-                AccentButton(text = "Try again", onClick = onRetry)
+                val trouble = state.trouble
+                if (trouble != null) {
+                    Trouble(trouble)
+                } else {
+                    // Nothing went wrong: the service simply has no channels yet.
+                    Text(
+                        text = "There are no live channels right now.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Onyx.smoke,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                AccentButton(
+                    text = if (trouble != null) "Try again" else "Check again",
+                    onClick = onRetry,
+                )
             }
         }
         return

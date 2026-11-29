@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import de.sparksystem.onyx.tv.ui.components.focusOnStart
 import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.Hairline
 import de.sparksystem.onyx.tv.ui.components.SectionHeading
@@ -142,7 +143,8 @@ private fun Confirm(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AccentButton(text = "Yes", onClick = onYes)
-                AccentButton(text = "No", onClick = onNo)
+                // The harmless answer is where the focus starts: a second press of OK changes nothing.
+                AccentButton(text = "No", onClick = onNo, modifier = Modifier.focusOnStart())
             }
         }
     }

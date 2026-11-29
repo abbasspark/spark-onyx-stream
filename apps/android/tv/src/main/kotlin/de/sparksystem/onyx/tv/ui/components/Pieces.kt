@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -211,16 +216,29 @@ fun TopNav(
         BandMark(width = 28)
         Spacer(Modifier.width(14.dp))
         places.forEachIndexed { index, place ->
-            NavItem(text = place, here = index == at, onClick = { onGo(index) })
+            NavItem(
+                text = place,
+                here = index == at,
+                onClick = { onGo(index) },
+                // The tab of the screen is where the focus starts: left and right change
+                // the tab, down goes into the page.
+                modifier = if (index == at) Modifier.focusOnStart() else Modifier,
+            )
         }
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun NavItem(text: String, here: Boolean, onClick: () -> Unit) {
+private fun NavItem(
+    text: String,
+    here: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Button(
         onClick = onClick,
+        modifier = modifier,
         colors = ButtonDefaults.colors(
             containerColor = Color.Transparent,
             contentColor = if (here) Onyx.vein else Onyx.smoke,
@@ -241,4 +259,17 @@ private fun NavItem(text: String, here: Boolean, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Puts the focus on this element when its screen opens. Without it nothing is
+ * focused, and the first press of the D-pad only shows where the focus is.
+ */
+fun Modifier.focusOnStart(): Modifier = composed {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // The element may not be attached for a moment; failing to focus it is no harm.
+        runCatching { requester.requestFocus() }
+    }
+    focusRequester(requester)
 }

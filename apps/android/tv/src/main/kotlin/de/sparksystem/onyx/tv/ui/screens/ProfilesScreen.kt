@@ -40,6 +40,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import de.sparksystem.onyx.data.Profile
+import de.sparksystem.onyx.tv.ui.components.focusOnStart
 import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.Page
 import de.sparksystem.onyx.tv.ui.components.Trouble
@@ -80,8 +81,12 @@ fun ProfilesScreen(
         note = "Each profile keeps its own “Continue watching” and its own marks.",
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            for (profile in profiles) {
-                ProfileTile(profile = profile, onClick = { onChoose(profile) })
+            for ((index, profile) in profiles.withIndex()) {
+                ProfileTile(
+                    profile = profile,
+                    onClick = { onChoose(profile) },
+                    modifier = if (index == 0) Modifier.focusOnStart() else Modifier,
+                )
             }
         }
         if (trouble != null) {
@@ -92,7 +97,7 @@ fun ProfilesScreen(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun ProfileTile(profile: Profile, onClick: () -> Unit) {
+private fun ProfileTile(profile: Profile, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Card(
             onClick = onClick,
@@ -103,7 +108,7 @@ private fun ProfileTile(profile: Profile, onClick: () -> Unit) {
                 ),
             ),
             scale = CardDefaults.scale(focusedScale = 1.08f),
-            modifier = Modifier.size(168.dp),
+            modifier = modifier.size(168.dp),
         ) {
             Box(modifier = Modifier.size(168.dp), contentAlignment = Alignment.Center) {
                 Text(
