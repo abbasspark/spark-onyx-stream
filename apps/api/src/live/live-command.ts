@@ -6,6 +6,16 @@ import { ladderFor, type Rendition } from './live-ladder.js';
 import { inputOptions, type LiveSource } from './live-source.js';
 
 export const LIVE_PLAYLIST_NAME = 'index.m3u8';
+/**
+ * Where FFmpeg writes the playlist of the current run when the window is kept
+ * across runs. Not served: the playlists players read are composed from it.
+ */
+export const RUN_PLAYLIST_NAME = 'run.work';
+
+/** Name of the playlist of one quality of the current run of a transcoded channel. */
+export function runVariantName(rendition: string): string {
+  return `run-${rendition}.work`;
+}
 
 /** Video codecs players take as they are. Anything else needs transcoding. */
 const COPY_VIDEO_CODECS = ['h264', 'hevc'];
@@ -134,6 +144,8 @@ export interface LiveOutputSettings {
   runId: string;
   /** Speed setting of the H.264 encoder. Only used when transcoding. */
   preset: string;
+  /** Whether the window is kept across runs: FFmpeg then writes the playlists of this run alone. */
+  keepWindow?: boolean;
 }
 
 /** Name of the playlist of one quality of a transcoded channel. */
@@ -212,7 +224,7 @@ export function buildLiveArgs(
       `init-${settings.runId}.mp4`,
       '-hls_segment_filename',
       path.join(settings.directory, 'seg-%d.m4s'),
-      path.join(settings.directory, LIVE_PLAYLIST_NAME),
+      path.join(settings.directory, settings.keepWindow ? RUN_PLAYLIST_NAME : LIVE_PLAYLIST_NAME),
     ];
   }
 
@@ -270,11 +282,33 @@ export function buildLiveArgs(
       )
       .join(' '),
     '-master_pl_name',
-    LIVE_PLAYLIST_NAME,
+    settings.keepWindow ? RUN_PLAYLIST_NAME : LIVE_PLAYLIST_NAME,
     '-hls_fmp4_init_filename',
     `init-${settings.runId}-%v.mp4`,
     '-hls_segment_filename',
     path.join(settings.directory, 'seg-%v-%d.m4s'),
-    path.join(settings.directory, variantPlaylistName('%v')),
+    path.join(
+      settings.directory,
+      settings.keepWindow ? runVariantName('%v') : variantPlaylistName('%v'),
+    ),
   ];
+}
+
+/**
+ * What a stream is made of, as far as its window is concerned: the window of
+ * an earlier run is only taken up by a run that makes the same.
+ */
+export function describePlan(plan: OutputPlan, segmentSeconds: number): unknown {
+  return {
+    segmentSeconds,
+    video:
+      plan.video.kind === 'copy'
+        ? { copy: plan.video.tagHevc ? 'hevc' : 'h264' }
+        : plan.video.renditions.map((rendition) => [
+            rendition.name,
+            rendition.height,
+            rendition.videoKbps,
+          ]),
+    audio: plan.audio === 'aac' ? ['aac', plan.audioChannels] : plan.audio,
+  };
 }

@@ -4,7 +4,12 @@ import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { LIVE_PLAYLIST_NAME } from '../live/live-command.js';
 import { parseVariants } from '../live/live-playlist.js';
-import { buildRecordArgs, parseDatedSegments, pickStart } from './recording-plan.js';
+import {
+  buildRecordArgs,
+  parseDatedSegments,
+  pickStart,
+  secondsBeforeBreak,
+} from './recording-plan.js';
 
 /** Wait between looks at a channel that has nothing to record yet. */
 const WAIT_MS = 2000;
@@ -92,7 +97,11 @@ export class RecordingRunner {
         await this.sleep(WAIT_MS);
         continue;
       }
-      const wanted = (this.endsAt - start.at) / 1000;
+      // Up to the end of what was asked, or the next restart of the channel: a part is one stream.
+      const wanted = Math.min(
+        (this.endsAt - start.at) / 1000,
+        secondsBeforeBreak(playlist.segments, start.index),
+      );
       if (wanted < MIN_PART_SECONDS) {
         break;
       }

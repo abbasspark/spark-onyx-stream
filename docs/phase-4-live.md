@@ -146,8 +146,10 @@ A channel can keep what it sent for a while, so viewers can pause, rewind and st
 - **How it works:** the playlist of such a channel lists every segment of the chosen time instead of the last few, and segments are deleted when they leave it. Players start at the present as before and can move back through the rest.
 - **Start over:** segments carry the time they were sent. With the guide, the player knows where the running programme began and offers to play it from there, as long as that moment is still kept.
 - **Disk space:** everything sent in the chosen time is on disk, for each quality: about 2 GB per hour at 5 Mbit/s. The details of a channel show the figure for its real bitrate.
-- **A restart of the stream empties it.** When the source breaks, the channel is restarted or its settings change, the window starts again from nothing. Keeping it across restarts would need joining streams that may differ, which is left for later.
-- **Changing the setting restarts a running channel.**
+- **A restart of the stream keeps it.** When the source breaks and comes back, or the live process is restarted, the window is taken up again: viewers can still go back past the gap. What was sent before is followed by a discontinuity and the new stream, each part with its own header, which every HLS player knows how to read. FFmpeg writes the playlist of its own run under a name players are not given (`run.work`), and the server composes the playlist they read from it and from what was kept, every quarter of a second.
+- **It is only kept for a stream that is made the same way.** The qualities, the audio and the length of a segment must match, and so must the length of the window, and the last segment must be no older than the window. Otherwise the window starts from nothing, as it does when an admin restarts the channel, changes its settings or removes it.
+- **The gap shows.** A player moves across it without stopping. The guide, "start over" and recordings work from the time of each segment, so they are right about it.
+- **Changing the setting restarts a running channel,** and empties its window.
 - **The playlist is long:** 3600 entries for four hours of 4-second segments, fetched by every viewer every few seconds. The gateway sends it packed, which makes it about a tenth of the size.
 
 On the website the player of such a channel has a bar for the kept time, shows how far behind the present the viewer is, and takes the left and right arrow keys for ten seconds back and forth. The preview in the panel can be scrubbed the same way.
@@ -164,6 +166,7 @@ A stretch of a channel can be kept as a video in the library: a programme of the
 - **Stopping** a running recording keeps what was recorded. Calling a planned one off makes nothing. Removing a recording from the list leaves its video in the library, and deleting a channel keeps its recordings.
 - **Changes to the guide do not move a planned recording.** It keeps the times the programme had when it was planned.
 - **Disk space:** while it runs and is joined, a recording lies under `LIVE_PATH/recordings` and can take up to twice its size there. Then it is written to the default storage pool and removed.
+- **A restart of the channel splits a recording into parts,** which are joined: a file cannot go on across a different stream. The recording says it was interrupted.
 - **Who records:** the live process that runs the channel. A lock makes sure one process holds a recording, and after a restart of that process the recording goes on with the pieces it already has.
 
 | Method and path                  | Permission   | Purpose                                              |
@@ -292,7 +295,6 @@ With several servers, the live processes and the gateway need the same `LIVE_PAT
 
 - Encoding on graphics cards, and qualities with bitrates of your own
 - Pushing from a browser (WebRTC), and RTMPS
-- Keeping what was sent across restarts of a stream
 - Recording every episode of a series, recordings by viewers, and attaching a recording to a title in one step
 - Pictures and age ratings of programmes, reminders, and uploading a guide file instead of an address
 - Channels on the home page and in search, and how many people are watching

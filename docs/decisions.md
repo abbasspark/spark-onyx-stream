@@ -549,7 +549,7 @@ This replaces the "plain CSS without a component library" part of D-018.
 
 - **A channel keeps what it sent for a chosen time,** from a short list of lengths up to four hours, or not at all.
 - **The one playlist of the channel lists all of it.** There is no second address for the past.
-- **The window lives and dies with the stream:** a restart empties it.
+- **The window lives and dies with the stream:** a restart empties it. *(Replaced by [D-088](#d-088-a-restart-of-a-stream-keeps-the-window-and-the-server-composes-the-playlist): a restart now keeps it.)*
 
 **Why:** a longer playlist is the whole mechanism. The same process writes it, the same files are served from the same place with the same token, and every HLS player already knows how to move through it, so pausing and rewinding work in the website, the panel and any app without code of their own. Segments carry the time they were sent, which is all "start over" needs once the guide says when a programme began. A fixed list of lengths keeps the cost in disk space something an operator chooses knowingly. Emptying the window on a restart avoids joining two runs of a stream that may differ in format, which players handle unevenly.
 
@@ -1175,3 +1175,16 @@ This replaces the "plain CSS without a component library" part of D-018.
 **Why:** both makers run web apps in a Chromium of their own, so one codebase covers both and the differences are a few key codes and two manifests. A packaged app that carries its files has to call the API from another origin, and that needs the server to name the television as a trusted origin, which for a file on a television is the origin "null" and cannot be named safely. Serving the app from the server removes the problem and means an update is a server update, which matters because a store review takes days. The cost is that the television must reach the server to start the app at all, which it must do anyway to play anything. Lowering to 2021 is a trade: older models are a large share of installed televisions, but their Chromium (53 to 69) cannot run the framework without a second build and a pile of polyfills that nobody could test without the televisions.
 
 **Consequence:** the app has no offline start. The gateway's content security policy for `/tv/` lets pictures and video come from any host, because the video of a title may be delivered by an edge on another address, and what it plays is only ever an address the API has signed. Not run on a television: key codes, the back key and native HLS on both makers are from documentation. Search, live channels, PIN profiles and ads are not in it yet.
+
+## D-088 A restart of a stream keeps the window, and the server composes the playlist
+
+**Date:** 2026-11-29
+
+- **A channel that lets viewers go back keeps what it sent when its stream restarts.** It replaces "a restart empties it" in D-042.
+- **FFmpeg writes the playlist of its run under a name that is not served,** and the server composes the one players read: the segments of the earlier runs, a discontinuity where a run begins, the header of each run, and then the current one.
+- **A window is only taken up by a stream that is made the same way,** and within the length of the window. Anything else starts from nothing.
+- **A recording is cut in parts at a restart,** as it already was when the channel went away.
+
+**Why:** the restarts that matter are the ones viewers cannot see coming: a source that drops for half a minute, or a deploy. They lose what they were about to rewind to, which is the moment of the thing they came back for. FFmpeg can add to an old playlist (`append_list`), and that was tried first. It writes one header for the whole playlist, so the segments of the old run are paired with the new run's initialization segment, and it numbers the sequence wrongly across the join. Fragmented MP4 needs each run's segments with its own header, which HLS expresses as a discontinuity and a new `EXT-X-MAP`, so the playlist has to be written by something that knows the runs. Doing it in the server, a few lines per tick, keeps the one process per channel and leaves the segments where the gateway and the edges already serve them. The rule about matching streams answers the worry in D-042: a stream that differs in format is not joined, and one that only differs in what the source sends inside the same format (a new picture size, say) is a discontinuity, which is what the tag is for.
+
+**Consequence:** a channel with a window now has files from earlier runs on disk, which the server deletes after they leave the window, and a restart of the live process no longer clears the folder. The playlist is a few hundred milliseconds behind FFmpeg's, which is why it is composed often. Checked with real FFmpeg through the runner, and played across the join in hls.js. Not checked in Media3, Safari or a television's own player, which all read the tags the same way on paper.

@@ -30,9 +30,11 @@ export class FfmpegLiveEngine implements LiveEngine {
     return parseProbe(await this.ffmpeg.ffprobe(buildProbeArgs(source), signal));
   }
 
-  async prepare(directory: string): Promise<void> {
+  async prepare(directory: string, options: { keep?: boolean } = {}): Promise<void> {
     await this.endLeftover(directory);
-    await rm(directory, { recursive: true, force: true });
+    if (!options.keep) {
+      await rm(directory, { recursive: true, force: true });
+    }
     await mkdir(directory, { recursive: true });
   }
 
