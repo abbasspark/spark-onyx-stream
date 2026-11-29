@@ -9429,11 +9429,15 @@ export interface components {
             limit: number;
             /** @description The colours a profile can have. */
             colors: string[];
+            /** @description The pictures a profile can have. */
+            avatars: string[];
         };
         ProfileView: {
             id: string;
             name: string;
             color: string;
+            /** @description Name of the picture on the profile, such as "fox". Null: the first letter of its name. */
+            avatar: string | null;
             /** @description The profile the account started with. It cannot be deleted, and has no age limit. */
             isMain: boolean;
             /** @description The highest age a title may be for and still show. Null: everything shows. */
@@ -29332,6 +29336,8 @@ export interface operations {
                     name: string;
                     /** @enum {string} */
                     color?: "amber" | "coral" | "rose" | "violet" | "blue" | "teal" | "green" | "slate";
+                    /** @enum {string} */
+                    avatar?: "fox" | "owl" | "cat" | "dog" | "bear" | "panda" | "rabbit" | "penguin" | "rocket" | "star" | "moon" | "popcorn" | "ghost" | "robot" | "crown" | "dragon";
                     isKids?: boolean;
                     maxAge?: number | null;
                     audioLanguage?: string | null;
@@ -29440,6 +29446,7 @@ export interface operations {
                     name?: string;
                     /** @enum {string} */
                     color?: "amber" | "coral" | "rose" | "violet" | "blue" | "teal" | "green" | "slate";
+                    avatar?: ("fox" | "owl" | "cat" | "dog" | "bear" | "panda" | "rabbit" | "penguin" | "rocket" | "star" | "moon" | "popcorn" | "ghost" | "robot" | "crown" | "dragon") | null;
                     isKids?: boolean;
                     maxAge?: number | null;
                     audioLanguage?: string | null;

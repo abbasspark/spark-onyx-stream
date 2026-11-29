@@ -6,6 +6,8 @@ export interface ProfileLike {
   id: string;
   name: string;
   color: string;
+  /** Name of a picture, such as "fox". Null or missing: the first letter of the name. */
+  avatar?: string | null;
   locked: boolean;
 }
 
@@ -24,6 +26,31 @@ export const PROFILE_COLORS: Record<string, string> = {
 /** A colour the API may add later is drawn as slate until this app knows it. */
 export function colorOf(name: string): string {
   return PROFILE_COLORS[name] ?? (PROFILE_COLORS.slate as string);
+}
+
+/** What each picture of the API looks like. The same as on the website. */
+export const PROFILE_AVATARS: Record<string, string> = {
+  fox: '🦊',
+  owl: '🦉',
+  cat: '🐱',
+  dog: '🐶',
+  bear: '🐻',
+  panda: '🐼',
+  rabbit: '🐰',
+  penguin: '🐧',
+  rocket: '🚀',
+  star: '⭐',
+  moon: '🌙',
+  popcorn: '🍿',
+  ghost: '👻',
+  robot: '🤖',
+  crown: '👑',
+  dragon: '🐲',
+};
+
+/** What is drawn in a profile's circle: its picture, or else the first letter of its name. */
+export function faceOf(profile: Pick<ProfileLike, 'name' | 'avatar'>): string {
+  return (profile.avatar ? PROFILE_AVATARS[profile.avatar] : undefined) ?? initialOf(profile.name);
 }
 
 /** The letter in a profile's circle. */

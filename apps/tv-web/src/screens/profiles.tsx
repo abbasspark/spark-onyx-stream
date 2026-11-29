@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, Message, Spinner } from '@/components/ui';
 import { ApiError, type Profile, api } from '@/lib/api';
 import { PIN_MAX, addDigit, isCompletePin, removeDigit } from '@/lib/pin';
-import { colorOf, initialOf, onlyChoice, rememberProfile } from '@/lib/profiles';
+import { colorOf, faceOf, onlyChoice, rememberProfile } from '@/lib/profiles';
 import { focusFirst, useRemote } from '@/lib/remote';
 
 type State =
@@ -183,7 +183,7 @@ export function Profiles({ onChosen }: { onChosen: (profile: Profile) => void })
               style={{ background: colorOf(profile.color) }}
               aria-hidden="true"
             >
-              {initialOf(profile.name)}
+              {faceOf(profile)}
             </span>
             <span className="name">{profile.name}</span>
             {profile.locked ? <span className="lock">PIN</span> : null}

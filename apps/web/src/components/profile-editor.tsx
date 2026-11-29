@@ -6,7 +6,14 @@ import { type FormEvent, useId, useState } from 'react';
 import { AGE_CHOICES, isPin } from '@/lib/audience';
 import { nativeLanguageName } from '@/lib/language';
 import { languageChoices } from '@/lib/tracks';
-import { colorLabel, colorOf, type Profile, type ProfileInput, profilesApi } from '@/lib/profiles';
+import {
+  avatarOf,
+  colorLabel,
+  colorOf,
+  type Profile,
+  type ProfileInput,
+  profilesApi,
+} from '@/lib/profiles';
 import { ViewerApiError } from '@/lib/viewer-api';
 import { FormField } from './form-field';
 import { PinField } from './pin-field';
@@ -30,6 +37,8 @@ interface ProfileEditorProps {
   /** Null to add a profile. */
   profile: Profile | null;
   colors: readonly string[];
+  /** The pictures the API offers. None: an API from before pictures. */
+  avatars: readonly string[];
   isCurrent: boolean;
   onCancel: () => void;
   /** Called with the saved profile, or with null after a profile was deleted. */
@@ -40,6 +49,7 @@ interface ProfileEditorProps {
 export function ProfileEditor({
   profile,
   colors,
+  avatars,
   isCurrent,
   onCancel,
   onSaved,
@@ -47,6 +57,7 @@ export function ProfileEditor({
   const { setProfile } = useViewerSession();
   const [name, setName] = useState(profile?.name ?? '');
   const [color, setColor] = useState(profile?.color ?? null);
+  const [avatar, setAvatar] = useState<string | null>(profile?.avatar ?? null);
   const [isKids, setIsKids] = useState(profile?.isKids ?? false);
   const [maxAge, setMaxAge] = useState<number | null>(profile?.maxAge ?? null);
   const [audioLanguage, setAudioLanguage] = useState(profile?.audioLanguage ?? '');
@@ -65,6 +76,8 @@ export function ProfileEditor({
       const input: ProfileInput & { name: string } = {
         name: name.trim(),
         ...(color ? { color } : {}),
+        // Null takes a picture off. An API from before pictures would refuse it.
+        ...(avatars.length > 0 && (avatar || profile?.avatar) ? { avatar } : {}),
         audioLanguage: audioLanguage || null,
         subtitleLanguage: subtitleLanguage || null,
         // The main profile is the way back into the account and has no limit.
@@ -102,7 +115,7 @@ export function ProfileEditor({
     }
   };
 
-  const shown = { name: name.trim() || '?', color: color ?? colors[0] ?? 'slate' };
+  const shown = { name: name.trim() || '?', color: color ?? colors[0] ?? 'slate', avatar };
   const nameError = error?.fields.name ?? (error?.status === 409 ? error.message : undefined);
 
   return (
@@ -161,6 +174,43 @@ export function ProfileEditor({
               ))}
             </div>
           </fieldset>
+
+          {avatars.length > 0 ? (
+            <fieldset>
+              <legend className="mb-3 text-sm text-smoke">Picture</legend>
+              <div className="flex flex-wrap gap-3">
+                {[null, ...avatars].map((option) => {
+                  const picture = avatarOf(option);
+                  if (option !== null && !picture) {
+                    return null;
+                  }
+                  const label = picture?.label ?? 'First letter of the name';
+                  return (
+                    <label
+                      key={option ?? 'letter'}
+                      className="relative block size-11 cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="profile-avatar"
+                        value={option ?? ''}
+                        checked={avatar === option}
+                        onChange={() => setAvatar(option)}
+                        className="peer absolute inset-0 cursor-pointer opacity-0"
+                        aria-label={label}
+                      />
+                      <span
+                        title={label}
+                        className="display grid size-full place-items-center rounded-[3px] bg-ash text-xl outline-2 outline-offset-3 outline-transparent peer-checked:outline-vein peer-focus-visible:outline-sard"
+                      >
+                        {picture ? picture.symbol : 'A'}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
 
           <fieldset>
             <legend className="mb-1 text-sm text-smoke">Languages</legend>

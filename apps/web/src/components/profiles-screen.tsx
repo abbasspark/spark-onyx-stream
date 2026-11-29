@@ -115,6 +115,7 @@ export function ProfilesScreen() {
       <ProfileEditor
         profile={editing === 'new' ? null : editing}
         colors={data.colors}
+        avatars={data.avatars ?? []}
         isCurrent={editing !== 'new' && editing.id === current?.id}
         onCancel={() => {
           setEditing(null);

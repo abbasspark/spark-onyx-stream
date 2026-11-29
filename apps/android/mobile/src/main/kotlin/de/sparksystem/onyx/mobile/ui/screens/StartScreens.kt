@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.sparksystem.onyx.Onyx
 import de.sparksystem.onyx.data.Profile
+import de.sparksystem.onyx.data.profileColour
+import de.sparksystem.onyx.data.profileFace
 import de.sparksystem.onyx.mobile.ui.components.AccentButton
 import de.sparksystem.onyx.mobile.ui.components.Page
 import de.sparksystem.onyx.mobile.ui.components.QuietButton
@@ -207,7 +209,7 @@ fun ProfilesScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = profile.name.take(1).uppercase(),
+                                text = profileFace(profile),
                                 style = MaterialTheme.typography.displayMedium,
                                 color = Onyx.onyx,
                             )
@@ -234,8 +236,7 @@ fun ProfilesScreen(
 /** The colour a profile was given, or the accent of the service. */
 @Composable
 private fun colourOf(profile: Profile): Color {
-    val stored = profile.color?.removePrefix("#")?.takeIf { it.length == 6 }
-    return stored?.toLongOrNull(16)?.let { Color(0xFF000000 or it) } ?: LocalAccent.current
+    return profileColour(profile.color)?.let { Color(0xFF000000 or it) } ?: LocalAccent.current
 }
 
 @Composable

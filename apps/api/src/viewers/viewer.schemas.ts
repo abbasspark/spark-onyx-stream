@@ -74,6 +74,25 @@ const profileColorSchema = z.enum([
   'green',
   'slate',
 ]);
+/** Kept in step with PROFILE_AVATARS of the profiles service. */
+const profileAvatarSchema = z.enum([
+  'fox',
+  'owl',
+  'cat',
+  'dog',
+  'bear',
+  'panda',
+  'rabbit',
+  'penguin',
+  'rocket',
+  'star',
+  'moon',
+  'popcorn',
+  'ghost',
+  'robot',
+  'crown',
+  'dragon',
+]);
 const profileNameSchema = z
   .string()
   .transform((value) => value.replace(/\s+/g, ' ').trim())
@@ -105,6 +124,8 @@ export const createProfileSchema = z.object({
   name: profileNameSchema,
   /** Left out, the profile gets a colour no other profile of the account has. */
   color: profileColorSchema.optional(),
+  /** Left out, the profile shows the first letter of its name. */
+  avatar: profileAvatarSchema.optional(),
   /** A profile for a child. Without a limit of its own it gets the one for children. */
   isKids: z.boolean().optional(),
   maxAge: maxAgeSchema.optional(),
@@ -117,6 +138,8 @@ export const updateProfileSchema = z
   .object({
     name: profileNameSchema,
     color: profileColorSchema,
+    /** Null takes the picture off: the profile shows the first letter of its name again. */
+    avatar: profileAvatarSchema.nullable(),
     isKids: z.boolean(),
     maxAge: maxAgeSchema,
     audioLanguage: preferredLanguageSchema,

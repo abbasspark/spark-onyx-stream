@@ -17,7 +17,7 @@ A viewer token opens nothing in the panel, and an admin session is not a viewer.
 
 ## What is stored about a viewer
 
-Email address, name, a hash of the password, whether the account is disabled, and when they last signed in. For each device they are signed in on: a hash of its token, what the browser or app called itself, and the address it signed in from. The names and colours of their profiles. For each video a profile began: how far it is, whether it was finished, and when it was last watched (see Watch history).
+Email address, name, a hash of the password, whether the account is disabled, and when they last signed in. For each device they are signed in on: a hash of its token, what the browser or app called itself, and the address it signed in from. The names, colours and pictures of their profiles. For each video a profile began: how far it is, whether it was finished, and when it was last watched (see Watch history).
 
 Nothing else. The audit log names a viewer by id and never stores an email address or a name. Deleting a viewer deletes all of it. Sessions that ended more than seven days ago are deleted by the scheduler.
 
@@ -172,19 +172,20 @@ One account is often used by a household. Profiles give each person their own wa
 
 - **Every account has a main profile,** named like the account. It is made when it is first needed, so accounts created before profiles existed, or by an admin, have one too. It can be renamed and cannot be deleted.
 - **Up to five profiles.** Each has a name, unique within the account apart from capital letters, and one of eight colours. A new profile gets a colour no other profile of the account has.
+- **A profile can have a picture,** one of sixteen by name (`fox`, `owl`, `cat`, `dog`, `bear`, `panda`, `rabbit`, `penguin`, `rocket`, `star`, `moon`, `popcorn`, `ghost`, `robot`, `crown`, `dragon`), drawn on its colour. The API only names it, like the colour: each client draws it (the website, the television site and the Android apps use an emoji each). Without one, a profile shows the first letter of its name. Viewers choose from this list, so nothing is uploaded or stored, and there is nothing to moderate.
 - **Which profile is in use is kept per device.** The phone can be on one profile while the television is on another. A device that never chose uses the main profile.
 - **Watch history belongs to the profile:** "Continue watching", resume positions and watched marks. Clearing the history clears that of the profile in use.
 - **Deleting a profile deletes what it watched.** Devices that used it go back to the main profile and stay signed in.
 - **A profile is a lock only with a PIN.** Without one, anyone signed in to the account can choose any profile. See [Parental controls](#parental-controls).
 
-| Method and path              | Purpose                                                             |
-| ---------------------------- | ------------------------------------------------------------------- |
-| `GET /profiles`              | The profiles, the one in use on this device, the limit, the colours |
-| `POST /profiles`             | Add a profile: `{ name, color?, isKids?, maxAge? }`                 |
-| `PATCH /profiles/{id}`       | Change name, colour, or what the profile can watch                  |
-| `DELETE /profiles/{id}`      | Delete a profile and its watch history                              |
-| `POST /profiles/{id}/select` | Use this profile on this device: `{ pin? }`                         |
-| `PUT /profiles/{id}/pin`     | Set, change or lift the PIN: `{ pin, password }`, `pin: null` lifts |
+| Method and path              | Purpose                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /profiles`              | The profiles, the one in use on this device, the limit, the colours and pictures          |
+| `POST /profiles`             | Add a profile: `{ name, color?, avatar?, isKids?, maxAge? }`                              |
+| `PATCH /profiles/{id}`       | Change name, colour, picture (`avatar: null` takes it off), or what the profile can watch |
+| `DELETE /profiles/{id}`      | Delete a profile and its watch history                                                    |
+| `POST /profiles/{id}/select` | Use this profile on this device: `{ pin? }`                                               |
+| `PUT /profiles/{id}/pin`     | Set, change or lift the PIN: `{ pin, password }`, `pin: null` lifts                       |
 
 All under `/v1/viewer`. `GET /session`, `POST /register` and `POST /login` also return the profile in use as `profile`. The watch history endpoints work on the profile in use.
 

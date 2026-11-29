@@ -32452,6 +32452,27 @@
                       "slate"
                     ]
                   },
+                  "avatar": {
+                    "type": "string",
+                    "enum": [
+                      "fox",
+                      "owl",
+                      "cat",
+                      "dog",
+                      "bear",
+                      "panda",
+                      "rabbit",
+                      "penguin",
+                      "rocket",
+                      "star",
+                      "moon",
+                      "popcorn",
+                      "ghost",
+                      "robot",
+                      "crown",
+                      "dragon"
+                    ]
+                  },
                   "isKids": {
                     "type": "boolean"
                   },
@@ -32661,6 +32682,34 @@
                       "teal",
                       "green",
                       "slate"
+                    ]
+                  },
+                  "avatar": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "fox",
+                          "owl",
+                          "cat",
+                          "dog",
+                          "bear",
+                          "panda",
+                          "rabbit",
+                          "penguin",
+                          "rocket",
+                          "star",
+                          "moon",
+                          "popcorn",
+                          "ghost",
+                          "robot",
+                          "crown",
+                          "dragon"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "isKids": {
@@ -49101,13 +49150,21 @@
               "type": "string"
             },
             "description": "The colours a profile can have."
+          },
+          "avatars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pictures a profile can have."
           }
         },
         "required": [
           "profiles",
           "currentId",
           "limit",
-          "colors"
+          "colors",
+          "avatars"
         ]
       },
       "ProfileView": {
@@ -49121,6 +49178,13 @@
           },
           "color": {
             "type": "string"
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the picture on the profile, such as \"fox\". Null: the first letter of its name."
           },
           "isMain": {
             "type": "boolean",
@@ -49160,6 +49224,7 @@
           "id",
           "name",
           "color",
+          "avatar",
           "isMain",
           "maxAge",
           "isKids",

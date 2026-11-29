@@ -204,6 +204,8 @@ data class Profile(
     val id: String,
     val name: String,
     val color: String? = null,
+    /** The name of a picture, such as "fox". Null: the first letter of the name. */
+    val avatar: String? = null,
     val isKids: Boolean = false,
     val hasPin: Boolean = false,
     val audioLanguage: String? = null,
