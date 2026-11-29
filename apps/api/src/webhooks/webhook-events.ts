@@ -163,6 +163,32 @@ export const WEBHOOK_EVENT_LIST = [
       },
     },
   },
+  {
+    name: 'playback.degraded',
+    group: 'System',
+    label: 'Playback turned poor',
+    description:
+      'A figure of the playback quality page went above its poor mark over the last hour, with at least 20 playbacks reported. Sent once, until it recovers.',
+    sample: {
+      figure: {
+        figure: 'startFailureRate',
+        label: 'Failed to start',
+        value: 0.08,
+        threshold: 0.03,
+      },
+      window: { minutes: 60, attempts: 140 },
+    },
+  },
+  {
+    name: 'playback.recovered',
+    group: 'System',
+    label: 'Playback is fine again',
+    description: 'A figure that was reported as poor is no longer over its mark.',
+    sample: {
+      figure: { figure: 'startFailureRate', label: 'Failed to start', threshold: 0.03 },
+      window: { minutes: 60, attempts: 160 },
+    },
+  },
 ] as const satisfies readonly WebhookEventInfo[];
 
 export type WebhookEventName = (typeof WEBHOOK_EVENT_LIST)[number]['name'];

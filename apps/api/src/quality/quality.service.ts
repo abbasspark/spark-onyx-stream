@@ -104,7 +104,7 @@ export interface QualityFailure {
   playedSeconds: number;
 }
 
-interface FigureRow {
+export interface FigureRow {
   attempts: number;
   started: number;
   start_failures: number;
@@ -128,7 +128,7 @@ const GROUPS_SHOWN = 12;
 const STARTED = Prisma.sql`s."startupMs" IS NOT NULL`;
 const FAILED = Prisma.sql`s."errorCode" IS NOT NULL`;
 
-const FIGURES = Prisma.sql`
+export const FIGURES = Prisma.sql`
   COUNT(*)::int AS attempts,
   (COUNT(*) FILTER (WHERE ${STARTED}))::int AS started,
   (COUNT(*) FILTER (WHERE NOT ${STARTED} AND ${FAILED}))::int AS start_failures,
