@@ -148,7 +148,7 @@ fun SignInScreen(
             OutlinedTextField(
                 value = code,
                 onValueChange = { code = it },
-                label = { Text("Code from your authenticator app, or a recovery code") },
+                label = { Text("Code, or a recovery code") },
                 singleLine = true,
                 enabled = !busy,
                 colors = fieldColours(),

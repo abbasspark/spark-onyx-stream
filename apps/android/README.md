@@ -108,8 +108,8 @@ Both apps compile, pass Android Lint, and their unit tests pass. CI builds them 
 
 They have been run on emulators, not on a real television or phone:
 
-- **Phone** (Android 14): signing in, the home page, a title page, and playing a video from a local server.
-- **Television** (Android 13 TV): the sign-in code, approving it, the home page, a title page and playing a video, using only the D-pad.
+- **Phone** (Android 14): signing in, signing in with two-step sign-in (the code line appears once the password is right), the home page, search, the saved list, settings, a title page, and playing a video from a local server.
+- **Television** (Android 13 TV): the sign-in code, approving it, the home page, the tabs with the D-pad alone, settings with its questions, a title page and playing a video.
 
 Running them found three faults that made both apps unusable, which no test or build could have shown, and each now has a test:
 
@@ -117,4 +117,9 @@ Running them found three faults that made both apps unusable, which no test or b
 2. **A viewer was signed out by their own sign-in.** The session was read from a copy that was only filled at start-up, so the first request after signing in carried no token. The server answered 401, and the app wiped the token it had just been given (`SessionStoreTest`, on a device).
 3. **Nothing could be played, and no picture would load.** The server gives addresses as paths, such as `/v1/media/…`, which a browser reads against its site. The player read them as files on the phone (`UrlsTest`).
 
-Not checked: live channels, search, the saved list, settings, profiles with a PIN, ads, a real television's remote and launcher, a real phone being turned, and a physical device of any kind. Focus is not set when a TV screen opens, so the first press of the D-pad only shows where the focus is; an app on a real television should be judged on that by hand.
+A second round found two smaller things, both fixed:
+
+- **No focus on the television.** Nothing was focused when a screen opened, so the first press of the D-pad only showed where the focus was. Now the tab of the screen holds the focus on the pages with the tab bar (left and right change the tab, down goes into the page), and the sign-in screen, the profiles, a title and the questions of the settings start on their first button. The question "Forget this service?" starts on "No", so a second press of OK changes nothing.
+- **A service with no live channels** was shown in the colour of an error with "Try again". It now says there are no channels right now.
+
+Not checked: live channels with something on them (the service used had none), profiles with a PIN, ads, the television's search and saved list, a real television's remote and launcher, a real phone being turned, and a physical device of any kind. Focus on a real television should be judged by hand.

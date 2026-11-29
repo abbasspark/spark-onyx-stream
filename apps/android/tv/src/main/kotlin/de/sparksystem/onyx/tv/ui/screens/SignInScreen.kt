@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import de.sparksystem.onyx.tv.ui.components.focusOnStart
 import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.BandMark
 import de.sparksystem.onyx.tv.ui.components.QrCode
@@ -105,7 +106,11 @@ fun SignInScreen(
 
                 Spacer(Modifier.height(36.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    AccentButton(text = "Get a new code", onClick = onRetry)
+                    AccentButton(
+                        text = "Get a new code",
+                        onClick = onRetry,
+                        modifier = Modifier.focusOnStart(),
+                    )
                     AccentButton(text = "Change service", onClick = onChangeServer)
                 }
             }

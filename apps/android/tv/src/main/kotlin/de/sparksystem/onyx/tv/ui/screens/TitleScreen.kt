@@ -35,6 +35,7 @@ import java.util.Locale
 import de.sparksystem.onyx.data.Episode
 import de.sparksystem.onyx.ui.TitleState
 import de.sparksystem.onyx.ui.WhatToPlay
+import de.sparksystem.onyx.tv.ui.components.focusOnStart
 import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.SectionHeading
 import de.sparksystem.onyx.tv.ui.components.Trouble
@@ -165,11 +166,13 @@ fun TitleScreen(
                                 onClick = {
                                     onPlay(whatToPlay.episodeId, whatToPlay.positionSeconds)
                                 },
+                                modifier = Modifier.focusOnStart(),
                             )
                         }
                         AccentButton(
                             text = if (saved) "On my list" else "Add to my list",
                             onClick = onToggleSaved,
+                            modifier = if (whatToPlay == null) Modifier.focusOnStart() else Modifier,
                         )
                         AccentButton(text = "Back", onClick = onBack)
                         val playDetail = whatToPlay?.detail
