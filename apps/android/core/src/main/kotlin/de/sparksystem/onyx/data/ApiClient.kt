@@ -352,7 +352,13 @@ class ApiClient(
             .readTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            // Plain http:// works for a server on the viewer's own network
+            // and for nothing else.
+            .addNetworkInterceptor(PrivateNetworkOnly())
             .build()
+
+        /** The one client the API, the player and the pictures all share. */
+        val shared: OkHttpClient by lazy { defaultHttp() }
     }
 }
 

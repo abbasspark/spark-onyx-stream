@@ -47,7 +47,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import de.sparksystem.onyx.Onyx
@@ -62,6 +61,7 @@ import de.sparksystem.onyx.mobile.ui.theme.LocalAccent
 import de.sparksystem.onyx.mobile.ui.theme.oneLine
 import de.sparksystem.onyx.ui.LiveState
 import de.sparksystem.onyx.ui.behindLive
+import de.sparksystem.onyx.ui.newPlayer
 import de.sparksystem.onyx.ui.progressOf
 import kotlinx.coroutines.delay
 
@@ -159,7 +159,7 @@ fun LivePlayerScreen(state: LiveState, onBack: () -> Unit) {
         }
     }
 
-    val player = remember { ExoPlayer.Builder(context).build().apply { playWhenReady = true } }
+    val player = remember { newPlayer(context).apply { playWhenReady = true } }
     var position by remember { mutableLongStateOf(0L) }
     var edge by remember { mutableLongStateOf(0L) }
     var shown by remember { mutableStateOf(true) }

@@ -100,7 +100,9 @@ adb install -r tv/build/outputs/apk/debug/tv-debug.apk           # on a TV emula
 
 ### Plain HTTP
 
-Android blocks plain `http://` addresses by default. The debug builds carry a network configuration (in `src/debug`) that allows them, so they can reach a server on your machine. **Release builds do not**, so they connect only to `https://` addresses. A household that runs its own server without a certificate, at an address such as `http://192.168.1.40:3000`, cannot use a release build yet. The installer sets up HTTPS when it is given a domain, and a server without one answers on plain HTTP.
+Plain `http://` is allowed for a server on the viewer's own network, and for nothing else. A household that runs its own server without a certificate, at an address such as `http://192.168.1.40:3000`, can use a release build. A server on the internet needs `https://`: the installer sets that up when it is given a domain.
+
+Android can allow plain HTTP for every address or for none, not for a range, so both manifests allow it and the apps refuse it themselves (`PrivateNetworkOnly` in `core`, a network interceptor on the one client the API, the player and the pictures share). It checks the address a connection was really made to, not the name that was typed, so a name does not make a public address private. These count as the viewer's own network: this device, `10.x`, `172.16`-`172.31`, `192.168.x`, link-local addresses, `100.64.0.0/10` (Tailscale and the like) and IPv6 `fc00::/7`. A request through a proxy is not trusted to stay on the network. Anything else is refused with a message that says to use `https://`.
 
 ## What has been checked
 

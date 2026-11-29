@@ -52,7 +52,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import de.sparksystem.onyx.Onyx
@@ -66,6 +65,7 @@ import de.sparksystem.onyx.data.skipState
 import de.sparksystem.onyx.ui.AdsPlayback
 import de.sparksystem.onyx.ui.PlayingState
 import de.sparksystem.onyx.ui.endOf
+import de.sparksystem.onyx.ui.newPlayer
 import de.sparksystem.onyx.ui.runningMarker
 import de.sparksystem.onyx.ui.skipLabel
 import kotlinx.coroutines.delay
@@ -122,7 +122,7 @@ fun PlayerScreen(
         return
     }
 
-    val player = remember { ExoPlayer.Builder(context).build().apply { playWhenReady = true } }
+    val player = remember { newPlayer(context).apply { playWhenReady = true } }
 
     var playing by remember { mutableStateOf(true) }
     var position by remember { mutableLongStateOf(state.startAtMs) }
