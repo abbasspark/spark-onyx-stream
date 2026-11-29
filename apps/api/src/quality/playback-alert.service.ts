@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Prisma, PrismaClient } from '@onyx/database';
+import { PrismaClient } from '@onyx/database';
 import type { Redis } from 'ioredis';
 import { AppConfig } from '../config/app-config.js';
 import { REDIS_CLIENT } from '../redis/redis.module.js';
