@@ -549,7 +549,7 @@ This replaces the "plain CSS without a component library" part of D-018.
 
 - **A channel keeps what it sent for a chosen time,** from a short list of lengths up to four hours, or not at all.
 - **The one playlist of the channel lists all of it.** There is no second address for the past.
-- **The window lives and dies with the stream:** a restart empties it. *(Replaced by [D-088](#d-088-a-restart-of-a-stream-keeps-the-window-and-the-server-composes-the-playlist): a restart now keeps it.)*
+- **The window lives and dies with the stream:** a restart empties it. _(Replaced by [D-088](#d-088-a-restart-of-a-stream-keeps-the-window-and-the-server-composes-the-playlist): a restart now keeps it.)_
 
 **Why:** a longer playlist is the whole mechanism. The same process writes it, the same files are served from the same place with the same token, and every HLS player already knows how to move through it, so pausing and rewinding work in the website, the panel and any app without code of their own. Segments carry the time they were sent, which is all "start over" needs once the guide says when a programme began. A fixed list of lengths keeps the cost in disk space something an operator chooses knowingly. Emptying the window on a restart avoids joining two runs of a stream that may differ in format, which players handle unevenly.
 
