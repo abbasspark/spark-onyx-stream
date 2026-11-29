@@ -217,7 +217,7 @@ fun ProfilesScreen(
                     }
                     Row(Modifier.height(10.dp)) {}
                     Text(text = profile.name, style = MaterialTheme.typography.labelLarge)
-                    if (profile.hasPin) {
+                    if (profile.locked) {
                         Text(
                             text = "Needs a PIN",
                             style = MaterialTheme.typography.labelMedium,

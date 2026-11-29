@@ -124,7 +124,7 @@ private fun ProfileTile(profile: Profile, onClick: () -> Unit, modifier: Modifie
                 style = MaterialTheme.typography.labelMedium,
                 color = Onyx.smoke,
             )
-        } else if (profile.hasPin) {
+        } else if (profile.locked) {
             Text(
                 text = "Needs a PIN",
                 style = MaterialTheme.typography.labelMedium,
