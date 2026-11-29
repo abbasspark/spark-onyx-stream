@@ -1596,6 +1596,9 @@ model ViewerProfile {
   name             String
   /// Name of one of the colours clients draw a profile in, such as "amber".
   color            String
+  /// Name of one of the pictures clients draw on a profile, such as "fox".
+  /// Empty: the first letter of the name.
+  avatar           String?
   /// The profile the account starts with. It cannot be deleted.
   isMain           Boolean   @default(false)
   /// The highest age a title may be for and still show. Empty: everything shows.

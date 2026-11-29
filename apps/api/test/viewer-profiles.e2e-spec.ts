@@ -64,6 +64,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       currentId: string;
       limit: number;
       colors: string[];
+      avatars: string[];
     };
 
   const add = (cookie: string, body: Record<string, unknown>) =>
@@ -96,6 +97,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       id: expect.any(String),
       name: 'Anna Berg',
       color: 'amber',
+      avatar: null,
       isMain: true,
       isKids: false,
       maxAge: null,
@@ -110,6 +112,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       currentId: profile.id,
       limit: 5,
       colors: ['amber', 'coral', 'rose', 'violet', 'blue', 'teal', 'green', 'slate'],
+      avatars: expect.arrayContaining(['fox', 'owl', 'popcorn']),
     });
 
     const session = await http().get('/v1/viewer/session').set('Cookie', cookie).expect(200);
@@ -147,6 +150,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       id: expect.any(String),
       name: 'Kids room',
       color: 'coral',
+      avatar: null,
       isMain: false,
       isKids: false,
       maxAge: null,
@@ -231,6 +235,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       id: profile.id,
       name: 'Anna',
       color: 'violet',
+      avatar: null,
       isMain: true,
       isKids: false,
       maxAge: null,
@@ -239,6 +244,30 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer profiles (e2e)', () => {
       subtitleLanguage: null,
     });
     await patch('00000000-0000-7000-8000-000000000000', { name: 'Nobody' }).expect(404);
+  });
+
+  it('gives a profile a picture, and takes it off again', async () => {
+    const { profile, cookie } = await register();
+    // None until one is chosen: clients draw the first letter of the name.
+    expect(profile).toMatchObject({ avatar: null });
+
+    const sam = await add(cookie, { name: 'Sam', avatar: 'fox' }).expect(201);
+    expect(sam.body.avatar).toBe('fox');
+    const patch = (id: string, body: Record<string, unknown>) =>
+      http().patch(`/v1/viewer/profiles/${id}`).set('Cookie', cookie).send(body);
+    expect((await patch(sam.body.id, { avatar: 'owl' }).expect(200)).body.avatar).toBe('owl');
+    // Changing something else leaves the picture alone.
+    expect((await patch(sam.body.id, { color: 'teal' }).expect(200)).body.avatar).toBe('owl');
+    expect((await patch(profile.id, { avatar: 'rocket' }).expect(200)).body.avatar).toBe('rocket');
+    expect((await patch(sam.body.id, { avatar: null }).expect(200)).body.avatar).toBeNull();
+
+    // Only the pictures the API lists.
+    await add(cookie, { name: 'Lea', avatar: 'unicorn' }).expect(400);
+    await patch(sam.body.id, { avatar: '' }).expect(400);
+    const { avatars } = await list(cookie);
+    expect(avatars).toContain('rocket');
+    const session = await http().get('/v1/viewer/session').set('Cookie', cookie).expect(200);
+    expect(session.body.profile).toMatchObject({ id: profile.id, avatar: 'rocket' });
   });
 
   it('keeps the choice of profile per device', async () => {

@@ -8,6 +8,8 @@ export interface Profile {
   name: string;
   /** Name of a colour, such as "amber". See PROFILE_COLORS. */
   color: string;
+  /** Name of a picture, such as "fox". Null or missing: the first letter of the name. */
+  avatar?: string | null;
   /** The profile the account started with. It cannot be deleted. */
   isMain: boolean;
   /** A profile for a child. An API from before parental controls leaves these three out. */
@@ -32,6 +34,7 @@ export interface PlaybackPreferences {
 export interface ProfileInput {
   name?: string;
   color?: string;
+  avatar?: string | null;
   isKids?: boolean;
   maxAge?: number | null;
   audioLanguage?: string | null;
@@ -46,6 +49,8 @@ export interface Profiles {
   limit: number;
   /** The colours a profile can have. */
   colors: string[];
+  /** The pictures a profile can have. An API from before pictures leaves this out. */
+  avatars?: string[];
 }
 
 /**
@@ -67,6 +72,36 @@ export const PROFILE_COLORS: Record<string, string> = {
 /** A colour the API may add later is drawn as slate until this site knows it. */
 export function colorOf(name: string): string {
   return PROFILE_COLORS[name] ?? (PROFILE_COLORS.slate as string);
+}
+
+/**
+ * What each picture of the API looks like on this site: an emoji, so it
+ * needs no files and looks the same wherever the site is opened.
+ */
+export const PROFILE_AVATARS: Record<string, { symbol: string; label: string }> = {
+  fox: { symbol: '🦊', label: 'Fox' },
+  owl: { symbol: '🦉', label: 'Owl' },
+  cat: { symbol: '🐱', label: 'Cat' },
+  dog: { symbol: '🐶', label: 'Dog' },
+  bear: { symbol: '🐻', label: 'Bear' },
+  panda: { symbol: '🐼', label: 'Panda' },
+  rabbit: { symbol: '🐰', label: 'Rabbit' },
+  penguin: { symbol: '🐧', label: 'Penguin' },
+  rocket: { symbol: '🚀', label: 'Rocket' },
+  star: { symbol: '⭐', label: 'Star' },
+  moon: { symbol: '🌙', label: 'Moon' },
+  popcorn: { symbol: '🍿', label: 'Popcorn' },
+  ghost: { symbol: '👻', label: 'Ghost' },
+  robot: { symbol: '🤖', label: 'Robot' },
+  crown: { symbol: '👑', label: 'Crown' },
+  dragon: { symbol: '🐲', label: 'Dragon' },
+};
+
+/** The picture of a name, or null for one this site does not know: the letter is drawn instead. */
+export function avatarOf(
+  name: string | null | undefined,
+): { symbol: string; label: string } | null {
+  return name ? (PROFILE_AVATARS[name] ?? null) : null;
 }
 
 /** What a colour is called for someone who cannot see it. */

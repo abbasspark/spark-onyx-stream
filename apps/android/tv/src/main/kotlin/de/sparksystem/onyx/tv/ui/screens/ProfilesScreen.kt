@@ -40,6 +40,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import de.sparksystem.onyx.data.Profile
+import de.sparksystem.onyx.data.profileColour
+import de.sparksystem.onyx.data.profileFace
 import de.sparksystem.onyx.tv.ui.components.focusOnStart
 import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.Page
@@ -50,11 +52,7 @@ import de.sparksystem.onyx.Onyx
 /** The colour a profile was given, or the accent of the service. */
 @Composable
 private fun colourOf(profile: Profile): Color {
-    val stored = profile.color?.removePrefix("#")?.takeIf { it.length == 6 }
-    return stored
-        ?.toLongOrNull(16)
-        ?.let { Color(0xFF000000 or it) }
-        ?: LocalAccent.current
+    return profileColour(profile.color)?.let { Color(0xFF000000 or it) } ?: LocalAccent.current
 }
 
 /**
@@ -112,7 +110,7 @@ private fun ProfileTile(profile: Profile, onClick: () -> Unit, modifier: Modifie
         ) {
             Box(modifier = Modifier.size(168.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    text = profile.name.take(1).uppercase(),
+                    text = profileFace(profile),
                     style = MaterialTheme.typography.displayLarge,
                     color = Onyx.onyx,
                 )

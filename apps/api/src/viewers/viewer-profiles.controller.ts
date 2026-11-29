@@ -31,6 +31,7 @@ import {
 import { CurrentViewer, ViewerOnly } from './viewer-auth.guard.js';
 import {
   MAX_PROFILES,
+  PROFILE_AVATARS,
   PROFILE_COLORS,
   type PlaybackPreferences,
   type ProfileView,
@@ -50,6 +51,8 @@ export interface ProfilesView {
   limit: number;
   /** The colours a profile can have. */
   colors: readonly string[];
+  /** The pictures a profile can have. */
+  avatars: readonly string[];
 }
 
 /** Setting a PIN asks for the password of the account. This stops guessing it here. */
@@ -109,6 +112,7 @@ export class ViewerProfilesController {
       currentId: current.id,
       limit: MAX_PROFILES,
       colors: PROFILE_COLORS,
+      avatars: PROFILE_AVATARS,
     };
   }
 

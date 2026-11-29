@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { colorLabel, colorOf, initialOf, PROFILE_COLORS } from './profiles';
+import {
+  avatarOf,
+  colorLabel,
+  colorOf,
+  initialOf,
+  PROFILE_AVATARS,
+  PROFILE_COLORS,
+} from './profiles';
 
 describe('profile colours', () => {
   it('knows every colour the API offers', () => {
@@ -31,5 +38,38 @@ describe('initialOf', () => {
 
   it('has something for a name that is empty', () => {
     expect(initialOf('   ')).toBe('?');
+  });
+});
+
+describe('profile pictures', () => {
+  it('knows every picture the API offers', () => {
+    const names = [
+      'fox',
+      'owl',
+      'cat',
+      'dog',
+      'bear',
+      'panda',
+      'rabbit',
+      'penguin',
+      'rocket',
+      'star',
+      'moon',
+      'popcorn',
+      'ghost',
+      'robot',
+      'crown',
+      'dragon',
+    ];
+    for (const name of names) {
+      expect(avatarOf(name)?.symbol, name).toBeTruthy();
+    }
+    expect(Object.keys(PROFILE_AVATARS)).toHaveLength(names.length);
+  });
+
+  it('has none for a profile without one, or one it does not know', () => {
+    expect(avatarOf(null)).toBeNull();
+    expect(avatarOf(undefined)).toBeNull();
+    expect(avatarOf('unicorn')).toBeNull();
   });
 });

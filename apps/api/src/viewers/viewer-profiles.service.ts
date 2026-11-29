@@ -37,6 +37,31 @@ export const PROFILE_COLORS = [
 ] as const;
 export type ProfileColor = (typeof PROFILE_COLORS)[number];
 
+/**
+ * Names of the pictures a profile can have. Like the colours, clients draw
+ * them: each maps a name to its own picture. A profile with none shows the
+ * first letter of its name.
+ */
+export const PROFILE_AVATARS = [
+  'fox',
+  'owl',
+  'cat',
+  'dog',
+  'bear',
+  'panda',
+  'rabbit',
+  'penguin',
+  'rocket',
+  'star',
+  'moon',
+  'popcorn',
+  'ghost',
+  'robot',
+  'crown',
+  'dragon',
+] as const;
+export type ProfileAvatar = (typeof PROFILE_AVATARS)[number];
+
 /** Wrong PINs in a row before a profile takes no more tries for a while. */
 export const MAX_PIN_TRIES = 5;
 export const PIN_LOCK_MS = 5 * 60 * 1000;
@@ -46,6 +71,8 @@ export interface ProfileView {
   id: string;
   name: string;
   color: string;
+  /** Name of the picture on the profile, such as "fox". Null: the first letter of its name. */
+  avatar: string | null;
   /** The profile the account started with. It cannot be deleted, and has no age limit. */
   isMain: boolean;
   /** The highest age a title may be for and still show. Null: everything shows. */
@@ -75,6 +102,7 @@ export function toProfileView(profile: ViewerProfile): ProfileView {
     id: profile.id,
     name: profile.name,
     color: profile.color,
+    avatar: profile.avatar,
     isMain: profile.isMain,
     maxAge: profile.maxAge,
     isKids: profile.isKids,
@@ -153,6 +181,7 @@ export class ViewerProfilesService {
         viewerId: viewer.id,
         name: input.name,
         color,
+        avatar: input.avatar ?? null,
         isKids,
         maxAge: input.maxAge ?? (isKids ? KIDS_DEFAULT_AGE : null),
         audioLanguage: input.audioLanguage ?? null,
@@ -197,6 +226,7 @@ export class ViewerProfilesService {
       data: {
         name: input.name,
         color: input.color,
+        avatar: input.avatar,
         isKids,
         maxAge,
         audioLanguage: input.audioLanguage,
