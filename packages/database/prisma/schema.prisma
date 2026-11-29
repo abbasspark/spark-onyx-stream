@@ -106,6 +106,19 @@ model AdminRecoveryCode {
   @@map("admin_recovery_codes")
 }
 
+model ViewerRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  viewerId  String    @db.Uuid
+  viewer    Viewer    @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  /// SHA-256 hash of the code. The code itself is shown once and never stored.
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([viewerId])
+  @@map("viewer_recovery_codes")
+}
+
 model AdminSession {
   id         String    @id @default(uuid(7)) @db.Uuid
   adminId    String    @db.Uuid
@@ -151,6 +164,13 @@ model Viewer {
   /// The kinds of notification the viewer does not want. Empty: all of them.
   mutedTopics      NotificationTopic[] @default([])
   updatedAt        DateTime            @updatedAt
+
+  /// Two-factor sign-in, like the one of admins. The secret is encrypted with the master key.
+  totpSecret    String?
+  totpEnabledAt DateTime?
+  /// The last code step accepted, so a code works once.
+  totpLastStep  Int?
+  recoveryCodes ViewerRecoveryCode[]
 
   sessions      ViewerSession[]
   devices       ViewerDevice[]

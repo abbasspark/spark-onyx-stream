@@ -105,11 +105,14 @@ fun SignInScreen(
     siteName: String,
     trouble: String?,
     busy: Boolean,
-    onSignIn: (String, String) -> Unit,
+    needsCode: Boolean,
+    onSignIn: (String, String, String?) -> Unit,
     onChangeServer: () -> Unit,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    val submit = { onSignIn(email, password, if (needsCode) code else null) }
 
     Page(heading = "Sign in to $siteName") {
         OutlinedTextField(
@@ -137,15 +140,32 @@ fun SignInScreen(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Go,
             ),
-            keyboardActions = KeyboardActions(onGo = { onSignIn(email, password) }),
+            keyboardActions = KeyboardActions(onGo = { submit() }),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (needsCode) {
+            // An account with two-step sign-in asks for a code after the password.
+            OutlinedTextField(
+                value = code,
+                onValueChange = { code = it },
+                label = { Text("Code from your authenticator app, or a recovery code") },
+                singleLine = true,
+                enabled = !busy,
+                colors = fieldColours(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Go,
+                ),
+                keyboardActions = KeyboardActions(onGo = { submit() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (trouble != null) {
             Trouble(trouble)
         }
         AccentButton(
             text = if (busy) "Signing in" else "Sign in",
-            onClick = { if (!busy) onSignIn(email, password) },
+            onClick = { if (!busy) submit() },
             modifier = Modifier.fillMaxWidth(),
         )
         QuietButton(

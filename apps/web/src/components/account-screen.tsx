@@ -332,6 +332,14 @@ export function AccountScreen() {
       />
       <NameSection name={viewer.displayName} onSaved={setViewer} />
       <PasswordSection />
+      <TwoFactorSection
+        enabled={viewer.twoFactor === true}
+        onChanged={() =>
+          void viewerApi
+            .session()
+            .then((own) => own.viewer && setViewer(own.viewer, own.profile, false))
+        }
+      />
       <SubscriptionSection />
       <PurchasesSection />
       <PaymentsSection />
@@ -1554,6 +1562,268 @@ function DeleteSection({ onDeleted }: { onDeleted: () => void }) {
           Delete account
         </button>
       )}
+    </Section>
+  );
+}
+
+/**
+ * A code from an authenticator app on top of the password. Setting it up
+ * shows a picture to scan, asks for the first code, and shows recovery codes
+ * once. Switching it off and making new recovery codes ask for the password
+ * and a code again.
+ */
+function TwoFactorSection({ enabled, onChanged }: { enabled: boolean; onChanged: () => void }) {
+  type Step =
+    | { kind: 'idle' }
+    | { kind: 'password' }
+    | { kind: 'scan'; secret: string; uri: string }
+    | { kind: 'codes'; codes: string[] }
+    | { kind: 'prove'; action: 'disable' | 'codes' };
+  const [step, setStep] = useState<Step>({ kind: 'idle' });
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [qr, setQr] = useState<string | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ViewerApiError | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setLeft(null);
+      return;
+    }
+    let current = true;
+    void viewerApi
+      .twoFactorStatus()
+      .then((status) => current && setLeft(status.recoveryCodesLeft))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [enabled, step.kind]);
+
+  const uri = step.kind === 'scan' ? step.uri : null;
+  useEffect(() => {
+    setQr(null);
+    if (!uri) {
+      return;
+    }
+    let current = true;
+    void import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(uri, { margin: 1, width: 440, errorCorrectionLevel: 'M' }),
+      )
+      .then((url) => current && setQr(url))
+      // Without a picture the key can still be typed in.
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [uri]);
+
+  const reset = () => {
+    setStep({ kind: 'idle' });
+    setPassword('');
+    setCode('');
+    setError(null);
+  };
+
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (caught) {
+      setError(asError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
+      if (step.kind === 'password') {
+        const made = await viewerApi.twoFactorBegin(password);
+        setPassword('');
+        setStep({ kind: 'scan', ...made });
+      } else if (step.kind === 'scan') {
+        const result = await viewerApi.twoFactorConfirm(code.trim());
+        setCode('');
+        setStep({ kind: 'codes', codes: result.recoveryCodes });
+        onChanged();
+      } else if (step.kind === 'prove' && step.action === 'disable') {
+        await viewerApi.twoFactorDisable(password, code.trim());
+        reset();
+        onChanged();
+      } else if (step.kind === 'prove') {
+        const result = await viewerApi.twoFactorRecoveryCodes(password, code.trim());
+        setPassword('');
+        setCode('');
+        setStep({ kind: 'codes', codes: result.recoveryCodes });
+      }
+    });
+  };
+
+  const general = error && Object.keys(error.fields).length === 0 ? error.message : undefined;
+  const cancel = (
+    <button type="button" className="button button-quiet" onClick={reset} disabled={busy}>
+      Cancel
+    </button>
+  );
+
+  if (step.kind === 'codes') {
+    return (
+      <Section heading="Two-step sign-in" id="two-factor">
+        <p className="text-smoke">
+          Keep these recovery codes. Each one signs you in once without your app, for the day your
+          phone is lost. They are shown this once.
+        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-2 font-mono text-sm select-all">
+          {step.codes.map((recovery) => (
+            <li key={recovery}>{recovery}</li>
+          ))}
+        </ul>
+        <button type="button" className="button button-play mt-6" onClick={reset}>
+          I have kept them
+        </button>
+      </Section>
+    );
+  }
+
+  if (step.kind !== 'idle') {
+    return (
+      <Section heading="Two-step sign-in" id="two-factor">
+        <form onSubmit={submit} className="grid gap-5">
+          {step.kind === 'scan' ? (
+            <>
+              <p className="text-smoke">
+                Scan this with an authenticator app, such as Google Authenticator, Aegis or
+                1Password. It then shows a code of six digits that changes every 30 seconds.
+              </p>
+              {qr ? (
+                <img
+                  src={qr}
+                  alt="QR code for your authenticator app"
+                  className="size-44 rounded bg-white p-2"
+                />
+              ) : null}
+              <p className="text-sm text-smoke">
+                Cannot scan? Enter this key by hand, as a time-based key:{' '}
+                <code className="font-mono break-all select-all">{step.secret}</code>
+              </p>
+              <FormField
+                label="The code your app shows now"
+                name="one-time-code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                required
+                maxLength={12}
+                autoFocus
+                value={code}
+                error={general}
+                onValue={setCode}
+              />
+            </>
+          ) : step.kind === 'password' ? (
+            <FormField
+              label="Your password"
+              type="password"
+              name="current-password"
+              autoComplete="current-password"
+              required
+              maxLength={128}
+              autoFocus
+              value={password}
+              error={general}
+              onValue={setPassword}
+            />
+          ) : (
+            <>
+              <FormField
+                label="Your password"
+                type="password"
+                name="current-password"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+                autoFocus
+                value={password}
+                onValue={setPassword}
+              />
+              <FormField
+                label="A code from your app"
+                name="one-time-code"
+                autoComplete="one-time-code"
+                required
+                maxLength={40}
+                hint="Or a recovery code."
+                value={code}
+                error={general}
+                onValue={setCode}
+              />
+            </>
+          )}
+          <div className="flex items-center gap-4">
+            <button type="submit" className="button button-play" disabled={busy}>
+              {busy ? <Spinner /> : null}
+              {step.kind === 'password'
+                ? 'Continue'
+                : step.kind === 'scan'
+                  ? 'Switch on'
+                  : step.action === 'disable'
+                    ? 'Switch off'
+                    : 'Make new codes'}
+            </button>
+            {cancel}
+          </div>
+        </form>
+      </Section>
+    );
+  }
+
+  return (
+    <Section heading="Two-step sign-in" id="two-factor">
+      <p className="text-smoke">
+        {enabled
+          ? 'On. Signing in asks for a code from your authenticator app after the password.'
+          : 'Off. Add a code from an authenticator app to the password, so that a stolen password is not enough.'}
+      </p>
+      {enabled && left !== null ? (
+        <p className="mt-2 text-sm text-smoke">
+          {left === 0
+            ? 'You have no recovery codes left. Make new ones.'
+            : `${left} recovery ${left === 1 ? 'code' : 'codes'} left.`}
+        </p>
+      ) : null}
+      <div className="mt-5 flex flex-wrap gap-3">
+        {enabled ? (
+          <>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => setStep({ kind: 'prove', action: 'codes' })}
+            >
+              New recovery codes
+            </button>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => setStep({ kind: 'prove', action: 'disable' })}
+            >
+              Switch off
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="button button-quiet"
+            onClick={() => setStep({ kind: 'password' })}
+          >
+            Set up
+          </button>
+        )}
+      </div>
     </Section>
   );
 }

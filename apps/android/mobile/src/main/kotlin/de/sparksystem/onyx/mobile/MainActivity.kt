@@ -130,6 +130,7 @@ private fun App(container: Container) {
                 siteName = state.siteName,
                 trouble = step.trouble,
                 busy = step.busy,
+                needsCode = step.needsCode,
                 onSignIn = startUp::signInWith,
                 onChangeServer = startUp::changeServer,
             )

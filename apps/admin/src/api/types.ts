@@ -832,6 +832,8 @@ export interface Viewer {
   updatedAt: string;
   /** Devices signed in right now. */
   activeSessions: number;
+  /** Whether signing in asks for a code from an authenticator app. */
+  twoFactor: boolean;
   /** Devices that may play at once, when an admin set it for this viewer. Null: not set. */
   maxStreams: number | null;
   /** The plan the viewer watches through right now, if any. */

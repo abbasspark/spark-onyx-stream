@@ -25,6 +25,8 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Asked for after the password, by an account with two-factor sign-in.
+  const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ViewerApiError | null>(null);
 
@@ -45,7 +47,7 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     try {
       const signedIn = isSignUp
         ? await viewerApi.register({ email, displayName, password })
-        : await viewerApi.login({ email, password });
+        : await viewerApi.login({ email, password, ...(code !== null ? { code } : {}) });
       const mustChoose = signedIn.chooseProfile === true;
       setViewer(signedIn.viewer, signedIn.profile, mustChoose);
       // An account that several people share asks who is watching.
@@ -59,6 +61,12 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       router.replace(shared ? `/profiles?next=${encodeURIComponent(next)}` : next);
       // The button stays busy until the next page is there.
     } catch (caught) {
+      if (caught instanceof ViewerApiError && caught.code === 'two_factor_required') {
+        // The password was right. The next step is the code.
+        setCode('');
+        setBusy(false);
+        return;
+      }
       setError(
         caught instanceof ViewerApiError
           ? caught
@@ -152,6 +160,22 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 error={error?.fields.password}
                 onValue={setPassword}
               />
+              {code !== null ? (
+                <FormField
+                  label="Code"
+                  name="one-time-code"
+                  autoComplete="one-time-code"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={40}
+                  autoFocus
+                  hint="The six digits your authenticator app shows now, or a recovery code."
+                  value={code}
+                  onValue={setCode}
+                />
+              ) : null}
 
               {error && Object.keys(error.fields).length === 0 ? (
                 <p role="alert" className="border-l-2 border-alarm pl-3 text-alarm">

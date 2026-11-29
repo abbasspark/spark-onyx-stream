@@ -37,6 +37,18 @@ Nothing else. The audit log names a viewer by id and never stores an email addre
 - A wrong password, an unknown address and a disabled account get the same answer.
 - Sign-up does say when an email address is taken. Without email verification there is no way around that, and the limit on new accounts keeps it from being used to test long lists.
 
+## Two-step sign-in
+
+A viewer can add a code from an authenticator app to the password, from the account page under "Two-step sign-in". It is the same as for admins (see [operations](phase-6-operations.md#two-factor-sign-in-for-admins)) and up to each viewer: nobody is asked for it, and no setting makes it required.
+
+- **Setting it up** asks for the password, shows a picture to scan (and the key, for typing in by hand), and switches on with the first code. That answers ten recovery codes, once. Every other device of the account is signed out.
+- **Signing in** with it on: `POST /v1/viewer/login` answers `401` with `code: "two_factor_required"` once the password was right. The client asks for a code and sends the same request again with `code`, a code from the app or a recovery code. A wrong one answers `401` with `two_factor_invalid` and counts like a wrong password for the limit of 5. A wrong password never says whether the account has it, because the code is asked for only after the password.
+- **A code works once.** Recovery codes work once each, and the account page says how many are left.
+- **Switching it off, and making new recovery codes,** ask for the password and a code. New recovery codes make the old ones stop working.
+- **Apps:** the phone app asks for the code on the sign-in screen. The television signs in with a code from a phone, and that phone is signed in already.
+- **An admin can take it off** a viewer who lost their phone and their recovery codes: "Take two-factor sign-in off" in the viewer's menu, which needs `viewers:write`, signs the viewer out everywhere and is written to the audit log (`viewer.two_factor_reset`). Check that the request really comes from the owner of the account: this is a way in for whoever talks an admin into it.
+- **Not covered:** a link for a new password, and a signed-in device, do not ask for the code. Setting a new password by email signs every device out, and each one has to sign in with the code again.
+
 ## Settings
 
 | Name                        | Values                                   | Meaning                                                                                                    |
@@ -83,6 +95,11 @@ All under `/v1/viewer`. Answers about a person are never cached.
 | `GET /list/ids`                             | Only the ids of the saved titles, to mark them on any page                                              |
 | `PUT /list/{slug}`, `DELETE /list/{slug}`   | Put a title on the list, or take it off. Both are safe to repeat                                        |
 | `DELETE /list`                              | Empty the list                                                                                          |
+| `GET /two-factor`                           | Whether two-step sign-in is on, and how many recovery codes are left                                    |
+| `POST /two-factor/begin`                    | With the `password`: the secret and the address for the QR code of an authenticator app                 |
+| `POST /two-factor/confirm`                  | With the first `code`: switches it on and answers the recovery codes, this once                         |
+| `POST /two-factor/disable`                  | With `password` and `code`: switches it off                                                             |
+| `POST /two-factor/recovery-codes`           | With `password` and `code`: new recovery codes, and the old ones stop working                           |
 
 Playback (`POST /v1/catalog/…/playback`) answers 401 with "Sign in to watch" when `CATALOG_PLAYBACK=viewers` and no viewer is signed in.
 

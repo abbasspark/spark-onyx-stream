@@ -40,6 +40,8 @@ sealed interface Step {
     data class NeedsSignIn(
         val trouble: String? = null,
         val busy: Boolean = false,
+        /** The password was right, and the account asks for a code as well. */
+        val needsCode: Boolean = false,
     ) : Step
 
     data class ChoosingProfile(
@@ -224,7 +226,7 @@ class StartUpModel(
     }
 
     /** Signing in with an email address and a password. */
-    fun signInWith(email: String, password: String) {
+    fun signInWith(email: String, password: String, code: String? = null) {
         if (email.isBlank() || password.isEmpty()) {
             state.update {
                 it.copy(step = Step.NeedsSignIn("Fill in both lines to sign in."))
@@ -232,8 +234,15 @@ class StartUpModel(
             return
         }
         viewModelScope.launch {
-            state.update { it.copy(step = Step.NeedsSignIn(busy = true)) }
-            when (val answer = container.api.signIn(email.trim(), password, deviceName())) {
+            val asked = code != null
+            state.update { it.copy(step = Step.NeedsSignIn(busy = true, needsCode = asked)) }
+            val answer = container.api.signIn(
+                email.trim(),
+                password,
+                deviceName(),
+                code?.trim()?.takeIf { it.isNotEmpty() },
+            )
+            when (answer) {
                 is Answer.Ok -> {
                     val signIn = answer.value
                     container.session.signIn(signIn.token, signIn.viewer?.name)
@@ -247,9 +256,13 @@ class StartUpModel(
                     }
                 }
                 is Answer.Refused -> state.update {
+                    if (answer.code == "two_factor_required") {
+                        // The password was right. The next line is the code.
+                        return@update it.copy(step = Step.NeedsSignIn(needsCode = true))
+                    }
                     // The server says what was wrong with it, and says it
                     // the same way for a bad password as for a bad address.
-                    it.copy(step = Step.NeedsSignIn(answer.message))
+                    it.copy(step = Step.NeedsSignIn(answer.message, needsCode = asked))
                 }
                 is Answer.Unreachable -> state.update {
                     it.copy(step = Step.NeedsSignIn("The service could not be reached."))

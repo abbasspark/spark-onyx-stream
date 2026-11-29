@@ -11,6 +11,8 @@ export interface Viewer {
   displayName: string;
   /** Whether the viewer showed that the address is theirs. */
   emailVerified: boolean;
+  /** Whether signing in asks for a code from an authenticator app. Left out by an older API. */
+  twoFactor?: boolean;
   createdAt: string;
 }
 
@@ -239,7 +241,20 @@ export const viewerApi = {
   billingPortal: () => call<{ url: string }>('POST', '/billing-portal'),
   register: (input: { email: string; displayName: string; password: string }) =>
     call<SignedIn>('POST', '/register', input),
-  login: (input: { email: string; password: string }) => call<SignedIn>('POST', '/login', input),
+  login: (input: { email: string; password: string; code?: string }) =>
+    call<SignedIn>('POST', '/login', input),
+  twoFactorStatus: () =>
+    call<{ enabled: boolean; recoveryCodesLeft: number }>('GET', '/two-factor'),
+  /** Starts setting up two-factor sign-in. Answers the secret for an authenticator app. */
+  twoFactorBegin: (password: string) =>
+    call<{ secret: string; uri: string }>('POST', '/two-factor/begin', { password }),
+  /** Switches it on with the first code. Answers the recovery codes, this once. */
+  twoFactorConfirm: (code: string) =>
+    call<{ recoveryCodes: string[] }>('POST', '/two-factor/confirm', { code }),
+  twoFactorDisable: (password: string, code: string) =>
+    call<void>('POST', '/two-factor/disable', { password, code }),
+  twoFactorRecoveryCodes: (password: string, code: string) =>
+    call<{ recoveryCodes: string[] }>('POST', '/two-factor/recovery-codes', { password, code }),
   logout: () => call<void>('POST', '/logout'),
   rename: (displayName: string) => call<Viewer>('PATCH', '/me', { displayName }),
   changePassword: (currentPassword: string, newPassword: string) =>
