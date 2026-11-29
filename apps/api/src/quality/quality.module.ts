@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Global, Module } from '@nestjs/common';
 import { QualityRecorder } from './quality-recorder.service.js';
+import { PlaybackAlertService } from './playback-alert.service.js';
 import { PlaybackReportsController, QualityController } from './quality.controller.js';
 import { QualityService } from './quality.service.js';
 
@@ -10,8 +11,8 @@ import { QualityService } from './quality.service.js';
  */
 @Global()
 @Module({
-  providers: [QualityRecorder],
-  exports: [QualityRecorder],
+  providers: [QualityRecorder, PlaybackAlertService],
+  exports: [QualityRecorder, PlaybackAlertService],
 })
 export class QualityRecorderModule {}
 

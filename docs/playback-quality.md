@@ -88,6 +88,15 @@ Only playbacks a player reported on are counted. One that was asked for and neve
 - **"Addresses refused":** signed addresses ran out during long pauses, or the clocks of the servers disagree.
 - **A low picture and much waiting together:** connections that cannot keep up with the lowest quality offered. A lower rung in the encoding profile helps.
 
+## Alerts
+
+The scheduler looks at the last hour of reports every five minutes. When a figure is above its "poor above" mark, webhooks that listen to `playback.degraded` are told which figure, what it is and the mark. It is told once: while the figure stays poor, nothing more is sent. When it is back under its mark, `playback.recovered` follows. Point a webhook at a chat channel or an incident tool to be told.
+
+- The window needs at least 20 reported playbacks. An hour with fewer says nothing.
+- A share of failures also needs at least two failures, so one failed playback of twenty is not an outage.
+- The figures are those of all playbacks together. A server, a device or a title that is poor on its own shows on the panel, not as an alert.
+- Alerts need `PLAYBACK_REPORTS` on, and a webhook listening for the events under Settings, Webhooks.
+
 ## Settings
 
 | Setting                 | Default | Meaning                                                              |
@@ -97,7 +106,7 @@ Only playbacks a player reported on are counted. One that was asked for and neve
 
 ## Not built yet
 
-- Alerts when a figure turns poor
+- Alerts by email, and alerts for one server, device or title instead of the whole service
 - The country or network of a viewer. Neither is recorded
 - Figures per rung of the encoding ladder, and per sound or subtitle track
 - Reports from the preview player of the panel

@@ -319,6 +319,8 @@ A webhook tells another system when something happens here: a newsletter tool le
 | `payment.received`     | Money came in, for a subscription or a title, online or recorded by hand |
 | `backup.completed`     | A backup of the database was made                                        |
 | `backup.failed`        | A backup of the database failed                                          |
+| `playback.degraded`    | A playback quality figure went above its poor mark in the last hour      |
+| `playback.recovered`   | A figure that was reported as poor is no longer above its mark           |
 
 A webhook listens to the events you choose, or to everything, which includes events that later versions add. The panel shows an example of each event while you choose.
 
