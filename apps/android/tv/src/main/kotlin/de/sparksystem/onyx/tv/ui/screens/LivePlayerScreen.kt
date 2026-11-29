@@ -41,7 +41,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -57,6 +56,7 @@ import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.Trouble
 import de.sparksystem.onyx.tv.ui.components.Waiting
 import de.sparksystem.onyx.ui.momentOf
+import de.sparksystem.onyx.ui.newPlayer
 import de.sparksystem.onyx.ui.positionAt
 import de.sparksystem.onyx.ui.programmeAt
 import de.sparksystem.onyx.ui.progressOf
@@ -97,7 +97,7 @@ fun LivePlayerScreen(
 ) {
     val channel = state.watching ?: return
     val context = LocalContext.current
-    val player = remember { ExoPlayer.Builder(context).build().apply { playWhenReady = true } }
+    val player = remember { newPlayer(context).apply { playWhenReady = true } }
 
     var playing by remember { mutableStateOf(true) }
     var position by remember { mutableLongStateOf(0L) }

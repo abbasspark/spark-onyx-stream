@@ -14,5 +14,5 @@ import de.sparksystem.onyx.data.SessionStore
  */
 class Container(application: Application, client: String) {
     val session = SessionStore(application)
-    val api = ApiClient(session, client)
+    val api = ApiClient(session, client, ApiClient.shared)
 }

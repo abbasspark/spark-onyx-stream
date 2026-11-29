@@ -16,6 +16,11 @@
         android:name="android.software.leanback"
         android:required="true" />
 
+    <!--
+      Android can allow plain http:// for every address or for none, not for
+      a range, so it is allowed here and the app refuses it for anything that
+      is not on the viewer's own network (see PrivateNetwork.kt in core).
+    -->
     <application
         android:name=".OnyxApp"
         android:allowBackup="false"
@@ -23,6 +28,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Onyx">
 
         <activity

@@ -68,6 +68,8 @@ dependencies {
     api(libs.okhttp)
     // The ads of a video are played through the same player as the video.
     api(libs.media3.exoplayer)
+    // The player fetches through the shared client, so it follows the same rules.
+    api(libs.media3.datasource.okhttp)
     api(libs.kotlinx.serialization.json)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)

@@ -38,7 +38,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -53,6 +52,7 @@ import de.sparksystem.onyx.tv.ui.components.AccentButton
 import de.sparksystem.onyx.tv.ui.components.Trouble
 import de.sparksystem.onyx.tv.ui.components.Waiting
 import de.sparksystem.onyx.ui.endOf
+import de.sparksystem.onyx.ui.newPlayer
 import de.sparksystem.onyx.ui.runningMarker
 import de.sparksystem.onyx.ui.skipLabel
 import de.sparksystem.onyx.tv.ui.theme.LocalAccent
@@ -112,7 +112,7 @@ fun PlayerScreen(
 
     val context = LocalContext.current
     val player = remember {
-        ExoPlayer.Builder(context).build().apply {
+        newPlayer(context).apply {
             playWhenReady = true
         }
     }
