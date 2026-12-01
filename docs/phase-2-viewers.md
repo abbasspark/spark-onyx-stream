@@ -49,6 +49,19 @@ A viewer can add a code from an authenticator app to the password, from the acco
 - **An admin can take it off** a viewer who lost their phone and their recovery codes: "Take two-factor sign-in off" in the viewer's menu, which needs `viewers:write`, signs the viewer out everywhere and is written to the audit log (`viewer.two_factor_reset`). Check that the request really comes from the owner of the account: this is a way in for whoever talks an admin into it.
 - **Not covered:** a link for a new password, and a signed-in device, do not ask for the code. Setting a new password by email signs every device out, and each one has to sign in with the code again.
 
+## Passkeys
+
+A viewer can sign in with a passkey: a fingerprint, a face or a screen lock instead of a password. The key pair is made on the viewer's device, and the server keeps only the public half, so a leak of the database gives nobody a way in. It is up to each viewer, under "Passkeys" on the account page, and nobody is asked for one.
+
+- **It needs `SITE_URL`.** A passkey belongs to a web address, and the address of the site is that address: its host is the relying party id, and its origin is the only one an answer may come from. `GET /v1/viewer/config` says `passkeys: true` when it is set, and the website then shows the button and the section. Change the host later and the passkeys already made stop working, so they have to be added again.
+- **Adding one** asks for the password again, then for the device's own lock. `POST /v1/viewer/passkeys/options` answers what the browser needs, and `POST /v1/viewer/passkeys` keeps what it made, with a name. A device that already has a passkey for the account is not offered again. At most ten are kept.
+- **Signing in** is `POST /v1/viewer/passkeys/sign-in/options`, then `POST /v1/viewer/passkeys/sign-in` with what the device signed. No email address is asked for: the device offers the passkeys it holds for the site. The answer is the same as for a password sign-in, with the token apps send.
+- **It counts as both factors.** The device's lock is required (user verification), so a viewer with two-step sign-in is not asked for a code when they use a passkey. The password sign-in of that viewer still asks for it.
+- **What is checked:** the challenge (made by the server, good for five minutes, used once whether or not the rest is right), the origin, the relying party id, the signature, and that the counter does not go back where an authenticator counts. Every cause of a refusal gets the same `401` with `passkey_invalid`, and the account must be active.
+- **The limits** are those of sign-in: 30 attempts in 5 minutes from one address. Adding passkeys has its own, 30 requests in 15 minutes.
+- **Removing** a passkey, and renaming it (`PATCH /v1/viewer/passkeys/:id`), need only the session. Deleting the account removes them. Changing the password does not, and signs the other devices out as before.
+- **Not built:** the phone and television apps do not offer it yet, and an admin cannot see or remove a viewer's passkeys. A viewer who lost every device signs in with the password, or by email as before.
+
 ## Settings
 
 | Name                        | Values                                   | Meaning                                                                                                    |
@@ -58,7 +71,7 @@ A viewer can add a code from an authenticator app to the password, from the acco
 | `VIEWER_EMAIL_VERIFICATION` | `optional` (default), `required`         | Whether a viewer must confirm their email address before they can watch. Needs email to be on              |
 | `SMTP_URL`                  | empty (default), `smtp://…`, `smtps://…` | The mail server. Empty turns email off                                                                     |
 | `MAIL_FROM`                 | `Name <address>`                         | Sender of the emails. Needed with `SMTP_URL`                                                               |
-| `SITE_URL`                  | `https://host`                           | Address of the viewer website, for the links in emails. Needed with `SMTP_URL`                             |
+| `SITE_URL`                  | `https://host`                           | Address of the viewer website, for the links in emails. Needed with `SMTP_URL`, and for passkeys           |
 | `SITE_NAME`                 | `Onyx Stream` (default)                  | Name of the site, until one is set under Branding                                                          |
 | `STREAM_LIMIT`              | `0` (default) to `20`                    | On how many devices one account plays at the same time. `0`: no limit. See [Stream limits](#stream-limits) |
 

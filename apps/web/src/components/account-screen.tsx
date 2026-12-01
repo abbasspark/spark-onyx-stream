@@ -6,6 +6,7 @@ import {
   BellOff,
   Check,
   History,
+  KeyRound,
   Loader2,
   LogOut,
   type LucideIcon,
@@ -41,8 +42,10 @@ import {
   type OwnPurchase,
   viewerApi,
   ViewerApiError,
+  type PasskeyEntry,
   type ViewerDevice,
 } from '@/lib/viewer-api';
+import { makePasskey, passkeyFailure, passkeysSupported } from '@/lib/passkeys';
 import {
   describeEnd,
   describeOwned,
@@ -332,6 +335,7 @@ export function AccountScreen() {
       />
       <NameSection name={viewer.displayName} onSaved={setViewer} />
       <PasswordSection />
+      {access?.passkeys ? <PasskeysSection /> : null}
       <TwoFactorSection
         enabled={viewer.twoFactor === true}
         onChanged={() =>
@@ -1572,6 +1576,157 @@ function DeleteSection({ onDeleted }: { onDeleted: () => void }) {
  * once. Switching it off and making new recovery codes ask for the password
  * and a code again.
  */
+function PasskeysSection() {
+  const [keys, setKeys] = useState<PasskeyEntry[] | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ViewerApiError | null>(null);
+  const supported = passkeysSupported();
+
+  const load = useCallback(
+    () =>
+      viewerApi
+        .passkeys()
+        .then(setKeys)
+        .catch(() => setKeys([])),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const reset = () => {
+    setAdding(false);
+    setPassword('');
+    setName('');
+    setError(null);
+  };
+
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const options = await viewerApi.passkeyOptions(password);
+      const made = await makePasskey(options);
+      await viewerApi.addPasskey(made, name.trim());
+      reset();
+      await load();
+    } catch (caught) {
+      setError(passkeyFailure(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (key: PasskeyEntry) => {
+    setBusy(true);
+    try {
+      await viewerApi.removePasskey(key.id);
+      await load();
+    } catch (caught) {
+      setError(asError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const general = error && Object.keys(error.fields).length === 0 ? error.message : undefined;
+
+  return (
+    <Section heading="Passkeys" id="passkeys">
+      <p className="text-smoke">
+        Sign in with your fingerprint, face or screen lock instead of a password. A passkey stays on
+        your device, and it is never sent to this site.
+      </p>
+      {keys && keys.length > 0 ? (
+        <ul className="mt-5 grid gap-3">
+          {keys.map((key) => (
+            <li key={key.id} className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <KeyRound className="shrink-0 text-smoke" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="truncate">{key.name}</p>
+                  <p className="text-sm text-smoke">
+                    {key.lastUsedAt ? `Used ${formatDay(key.lastUsedAt)}` : 'Not used yet'}
+                    {key.synced ? ' · Kept in your password manager or cloud' : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="button button-quiet"
+                disabled={busy}
+                onClick={() => void remove(key)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!supported ? (
+        <p className="mt-5 text-sm text-smoke">This browser cannot make passkeys.</p>
+      ) : adding ? (
+        <form onSubmit={(event) => void add(event)} className="mt-5 grid gap-5">
+          <FormField
+            label="Name"
+            hint="So you can tell them apart, such as “Laptop” or “Phone”."
+            name="passkey-name"
+            required
+            maxLength={60}
+            autoFocus
+            value={name}
+            error={error?.fields.name}
+            onValue={setName}
+          />
+          <FormField
+            label="Password"
+            type="password"
+            name="current-password"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            value={password}
+            error={error?.fields.password ?? general}
+            onValue={setPassword}
+          />
+          <div className="flex items-center gap-4">
+            <button
+              type="submit"
+              className="button button-play"
+              disabled={busy || !name || !password}
+            >
+              {busy ? <Spinner /> : null}
+              Add passkey
+            </button>
+            <button type="button" className="button button-quiet" onClick={reset} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="button button-quiet mt-5"
+            onClick={() => setAdding(true)}
+          >
+            Add a passkey
+          </button>
+          {general ? (
+            <p role="alert" className="mt-3 border-l-2 border-alarm pl-3 text-alarm">
+              {general}
+            </p>
+          ) : null}
+        </>
+      )}
+    </Section>
+  );
+}
+
 function TwoFactorSection({ enabled, onChanged }: { enabled: boolean; onChanged: () => void }) {
   type Step =
     | { kind: 'idle' }

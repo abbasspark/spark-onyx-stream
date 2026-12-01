@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { KeyRound, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
+import { passkeyFailure, passkeysSupported, signWithPasskey } from '@/lib/passkeys';
 import { profilesApi } from '@/lib/profiles';
 import { authHref, safeNextPath, ViewerApiError, viewerApi } from '@/lib/viewer-api';
 import { FormField } from './form-field';
@@ -40,6 +41,34 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const isSignUp = mode === 'sign-up';
   const closed = isSignUp && access?.registration === 'closed';
 
+  /** Where a sign-in leads: an account that several people share asks who is watching. */
+  const arrive = async (signedIn: Awaited<ReturnType<typeof viewerApi.login>>, signUp: boolean) => {
+    const mustChoose = signedIn.chooseProfile === true;
+    setViewer(signedIn.viewer, signedIn.profile, mustChoose);
+    const shared = signUp
+      ? false
+      : mustChoose ||
+        (await profilesApi
+          .list()
+          .then((result) => result.profiles.length > 1)
+          .catch(() => false));
+    router.replace(shared ? `/profiles?next=${encodeURIComponent(next)}` : next);
+    // The button stays busy until the next page is there.
+  };
+
+  const withPasskey = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const options = await viewerApi.passkeySignInOptions();
+      const signedIn = await viewerApi.passkeySignIn(await signWithPasskey(options));
+      await arrive(signedIn, false);
+    } catch (caught) {
+      setError(passkeyFailure(caught));
+      setBusy(false);
+    }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -48,18 +77,7 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       const signedIn = isSignUp
         ? await viewerApi.register({ email, displayName, password })
         : await viewerApi.login({ email, password, ...(code !== null ? { code } : {}) });
-      const mustChoose = signedIn.chooseProfile === true;
-      setViewer(signedIn.viewer, signedIn.profile, mustChoose);
-      // An account that several people share asks who is watching.
-      const shared = isSignUp
-        ? false
-        : mustChoose ||
-          (await profilesApi
-            .list()
-            .then((result) => result.profiles.length > 1)
-            .catch(() => false));
-      router.replace(shared ? `/profiles?next=${encodeURIComponent(next)}` : next);
-      // The button stays busy until the next page is there.
+      await arrive(signedIn, isSignUp);
     } catch (caught) {
       if (caught instanceof ViewerApiError && caught.code === 'two_factor_required') {
         // The password was right. The next step is the code.
@@ -205,6 +223,22 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 </Link>
               ) : null}
             </form>
+            {!isSignUp && access?.passkeys && passkeysSupported() ? (
+              <div className="mt-6">
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy}
+                  onClick={() => void withPasskey()}
+                >
+                  <KeyRound aria-hidden="true" />
+                  Sign in with a passkey
+                </button>
+                <p className="mt-2 max-w-sm text-sm text-smoke">
+                  Use your fingerprint, face or screen lock instead of a password.
+                </p>
+              </div>
+            ) : null}
             {other}
           </>
         )}

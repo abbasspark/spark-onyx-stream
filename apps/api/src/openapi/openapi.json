@@ -31967,6 +31967,609 @@
         }
       }
     },
+    "/v1/viewer/passkeys": {
+      "get": {
+        "operationId": "ViewerAuth_listPasskeys",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "The passkeys of the viewer",
+        "description": "For a signed-in viewer.",
+        "security": [
+          {
+            "viewerSession": []
+          },
+          {
+            "viewerCookie": []
+          }
+        ],
+        "x-onyx-access": {
+          "kind": "viewer",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in ran out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "ViewerAuth_addPasskey",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Keeps the passkey the browser made",
+        "description": "For a signed-in viewer.",
+        "security": [
+          {
+            "viewerSession": []
+          },
+          {
+            "viewerCookie": []
+          }
+        ],
+        "x-onyx-access": {
+          "kind": "viewer",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "clientExtensionResults": {
+                        "default": {},
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "credential",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input was refused. \"issues\" names every field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in ran out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. \"Retry-After\" says when to try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/viewer/passkeys/{id}": {
+      "delete": {
+        "operationId": "ViewerAuth_removePasskey",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Removes a passkey",
+        "description": "For a signed-in viewer.",
+        "security": [
+          {
+            "viewerSession": []
+          },
+          {
+            "viewerCookie": []
+          }
+        ],
+        "x-onyx-access": {
+          "kind": "viewer",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. Nothing comes back."
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in ran out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "What the address names does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "ViewerAuth_renamePasskey",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Renames a passkey",
+        "description": "For a signed-in viewer.",
+        "security": [
+          {
+            "viewerSession": []
+          },
+          {
+            "viewerCookie": []
+          }
+        ],
+        "x-onyx-access": {
+          "kind": "viewer",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input was refused. \"issues\" names every field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in ran out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "What the address names does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/viewer/passkeys/options": {
+      "post": {
+        "operationId": "ViewerAuth_passkeyOptions",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Starts adding a passkey, given the password: the options the browser needs",
+        "description": "For a signed-in viewer.",
+        "security": [
+          {
+            "viewerSession": []
+          },
+          {
+            "viewerCookie": []
+          }
+        ],
+        "x-onyx-access": {
+          "kind": "viewer",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicKeyCredentialCreationOptionsJSON"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input was refused. \"issues\" names every field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in ran out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. \"Retry-After\" says when to try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/viewer/passkeys/sign-in": {
+      "post": {
+        "operationId": "ViewerAuth_passkeySignIn",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Signs a viewer in with what the device signed",
+        "description": "Open to everyone.",
+        "security": [],
+        "x-onyx-access": {
+          "kind": "public",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "clientExtensionResults": {
+                        "default": {},
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  "device": {
+                    "type": "object",
+                    "properties": {
+                      "installationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "default": "OTHER",
+                        "type": "string",
+                        "enum": [
+                          "TV",
+                          "MOBILE",
+                          "TABLET",
+                          "DESKTOP",
+                          "OTHER"
+                        ]
+                      },
+                      "platform": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                      },
+                      "model": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "appVersion": {
+                        "type": "string",
+                        "pattern": "^\\d{1,6}(\\.\\d{1,6}){0,3}([-+][0-9A-Za-z.-]{1,32})?$"
+                      }
+                    },
+                    "required": [
+                      "installationId",
+                      "name",
+                      "platform"
+                    ]
+                  }
+                },
+                "required": [
+                  "credential"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewerSignIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input was refused. \"issues\" names every field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. \"Retry-After\" says when to try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/viewer/passkeys/sign-in/options": {
+      "post": {
+        "operationId": "ViewerAuth_passkeySignInOptions",
+        "tags": [
+          "Viewers"
+        ],
+        "summary": "Starts signing in with a passkey: the challenge the device signs",
+        "description": "Open to everyone.",
+        "security": [],
+        "x-onyx-access": {
+          "kind": "public",
+          "permissions": [],
+          "sessionOnly": false
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicKeyCredentialRequestOptionsJSON"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. \"Retry-After\" says when to try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/viewer/password": {
       "post": {
         "operationId": "ViewerAuth_changePassword",
@@ -40977,6 +41580,18 @@
           "updatedAt"
         ]
       },
+      "AttestationFormat": {
+        "type": "string",
+        "enum": [
+          "none",
+          "fido-u2f",
+          "packed",
+          "android-safetynet",
+          "android-key",
+          "tpm",
+          "apple"
+        ]
+      },
       "AudioSource": {
         "type": "string",
         "enum": [
@@ -41082,6 +41697,129 @@
           "fileName",
           "createdAt"
         ]
+      },
+      "AuthenticationExtensionsClientInputs": {
+        "type": "object",
+        "properties": {
+          "appid": {
+            "type": "string"
+          },
+          "credProps": {
+            "type": "boolean"
+          },
+          "hmacCreateSecret": {
+            "type": "boolean"
+          },
+          "minPinLength": {
+            "type": "boolean"
+          },
+          "prf": {
+            "$ref": "#/components/schemas/AuthenticationExtensionsPRFInputs"
+          }
+        }
+      },
+      "AuthenticationExtensionsPRFInputs": {
+        "type": "object",
+        "properties": {
+          "eval": {
+            "$ref": "#/components/schemas/AuthenticationExtensionsPRFValues"
+          },
+          "evalByCredential": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuthenticationExtensionsPRFValues"
+            }
+          }
+        }
+      },
+      "AuthenticationExtensionsPRFValues": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/BufferSource"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "buffer": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "binary"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "byteLength": {
+                            "type": "number",
+                            "description": "Read-only. The length of the ArrayBuffer (in bytes)."
+                          }
+                        },
+                        "required": [
+                          "byteLength"
+                        ]
+                      }
+                    ],
+                    "description": "The ArrayBuffer instance referenced by the array."
+                  },
+                  "byteLength": {
+                    "type": "number",
+                    "description": "The length in bytes of the array."
+                  },
+                  "byteOffset": {
+                    "type": "number",
+                    "description": "The offset in bytes of the array."
+                  }
+                },
+                "required": [
+                  "buffer",
+                  "byteLength",
+                  "byteOffset"
+                ]
+              },
+              {
+                "type": "string",
+                "format": "binary"
+              }
+            ]
+          }
+        },
+        "required": [
+          "first"
+        ]
+      },
+      "AuthenticatorSelectionCriteria": {
+        "type": "object",
+        "properties": {
+          "authenticatorAttachment": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "cross-platform"
+            ]
+          },
+          "requireResidentKey": {
+            "type": "boolean"
+          },
+          "residentKey": {
+            "type": "string",
+            "enum": [
+              "required",
+              "discouraged",
+              "preferred"
+            ]
+          },
+          "userVerification": {
+            "type": "string",
+            "enum": [
+              "required",
+              "discouraged",
+              "preferred"
+            ]
+          }
+        }
       },
       "AutomaticSettings": {
         "type": "object",
@@ -41729,6 +42467,53 @@
           "icon",
           "defaults",
           "minimumContrast"
+        ]
+      },
+      "BufferSource": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "buffer": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "byteLength": {
+                        "type": "number",
+                        "description": "Read-only. The length of the ArrayBuffer (in bytes)."
+                      }
+                    },
+                    "required": [
+                      "byteLength"
+                    ]
+                  }
+                ],
+                "description": "The ArrayBuffer instance referenced by the array."
+              },
+              "byteLength": {
+                "type": "number",
+                "description": "The length in bytes of the array."
+              },
+              "byteOffset": {
+                "type": "number",
+                "description": "The offset in bytes of the array."
+              }
+            },
+            "required": [
+              "buffer",
+              "byteLength",
+              "byteOffset"
+            ]
+          },
+          {
+            "type": "string",
+            "format": "binary"
+          }
         ]
       },
       "BulkFailure": {
@@ -47829,6 +48614,39 @@
           "synopsis"
         ]
       },
+      "PasskeyView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "synced": {
+            "type": "boolean",
+            "description": "Whether the passkey is kept in a password manager or cloud, so it exists on several devices."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "lastUsedAt",
+          "synced"
+        ]
+      },
       "PaymentAdminView": {
         "type": "object",
         "properties": {
@@ -49767,6 +50585,186 @@
           "url",
           "width",
           "height"
+        ]
+      },
+      "PublicKeyCredentialCreationOptionsJSON": {
+        "type": "object",
+        "properties": {
+          "rp": {
+            "$ref": "#/components/schemas/PublicKeyCredentialRpEntity"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicKeyCredentialUserEntityJSON"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "pubKeyCredParams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKeyCredentialParameters"
+            }
+          },
+          "timeout": {
+            "type": "number"
+          },
+          "excludeCredentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKeyCredentialDescriptorJSON"
+            }
+          },
+          "authenticatorSelection": {
+            "$ref": "#/components/schemas/AuthenticatorSelectionCriteria"
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKeyCredentialHint"
+            }
+          },
+          "attestation": {
+            "type": "string",
+            "enum": [
+              "none",
+              "direct",
+              "enterprise",
+              "indirect"
+            ]
+          },
+          "attestationFormats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttestationFormat"
+            }
+          },
+          "extensions": {
+            "$ref": "#/components/schemas/AuthenticationExtensionsClientInputs"
+          }
+        },
+        "required": [
+          "rp",
+          "user",
+          "challenge",
+          "pubKeyCredParams"
+        ]
+      },
+      "PublicKeyCredentialDescriptorJSON": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
+      "PublicKeyCredentialHint": {
+        "type": "string",
+        "enum": [
+          "hybrid",
+          "security-key",
+          "client-device"
+        ]
+      },
+      "PublicKeyCredentialParameters": {
+        "type": "object",
+        "properties": {
+          "alg": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string",
+            "const": "public-key"
+          }
+        },
+        "required": [
+          "alg",
+          "type"
+        ]
+      },
+      "PublicKeyCredentialRequestOptionsJSON": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "number"
+          },
+          "rpId": {
+            "type": "string"
+          },
+          "allowCredentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKeyCredentialDescriptorJSON"
+            }
+          },
+          "userVerification": {
+            "type": "string",
+            "enum": [
+              "required",
+              "discouraged",
+              "preferred"
+            ]
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKeyCredentialHint"
+            }
+          },
+          "extensions": {
+            "$ref": "#/components/schemas/AuthenticationExtensionsClientInputs"
+          }
+        },
+        "required": [
+          "challenge"
+        ]
+      },
+      "PublicKeyCredentialRpEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PublicKeyCredentialUserEntityJSON": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "displayName"
         ]
       },
       "PublicLanguages": {
@@ -55652,13 +56650,18 @@
               "required"
             ],
             "description": "Whether a viewer must confirm their address before they can watch."
+          },
+          "passkeys": {
+            "type": "boolean",
+            "description": "Whether viewers can sign in with a passkey."
           }
         },
         "required": [
           "registration",
           "playback",
           "email",
-          "verification"
+          "verification",
+          "passkeys"
         ]
       },
       "ViewerAdminDetail": {

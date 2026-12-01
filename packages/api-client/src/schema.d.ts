@@ -5575,6 +5575,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/viewer/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The passkeys of the viewer
+         * @description For a signed-in viewer.
+         */
+        get: operations["ViewerAuth_listPasskeys"];
+        put?: never;
+        /**
+         * Keeps the passkey the browser made
+         * @description For a signed-in viewer.
+         */
+        post: operations["ViewerAuth_addPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/viewer/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Removes a passkey
+         * @description For a signed-in viewer.
+         */
+        delete: operations["ViewerAuth_removePasskey"];
+        options?: never;
+        head?: never;
+        /**
+         * Renames a passkey
+         * @description For a signed-in viewer.
+         */
+        patch: operations["ViewerAuth_renamePasskey"];
+        trace?: never;
+    };
+    "/v1/viewer/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts adding a passkey, given the password: the options the browser needs
+         * @description For a signed-in viewer.
+         */
+        post: operations["ViewerAuth_passkeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/viewer/passkeys/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signs a viewer in with what the device signed
+         * @description Open to everyone.
+         */
+        post: operations["ViewerAuth_passkeySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/viewer/passkeys/sign-in/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts signing in with a passkey: the challenge the device signs
+         * @description Open to everyone.
+         */
+        post: operations["ViewerAuth_passkeySignInOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/viewer/password": {
         parameters: {
             query?: never;
@@ -7309,6 +7417,8 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
+        AttestationFormat: "none" | "fido-u2f" | "packed" | "android-safetynet" | "android-key" | "tpm" | "apple";
+        /** @enum {string} */
         AudioSource: "UPLOADED" | "EMBEDDED";
         /** @enum {string} */
         AudioTrackStatus: "PROCESSING" | "READY" | "FAILED";
@@ -7338,6 +7448,42 @@ export interface components {
             fileName: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        AuthenticationExtensionsClientInputs: {
+            appid?: string;
+            credProps?: boolean;
+            hmacCreateSecret?: boolean;
+            minPinLength?: boolean;
+            prf?: components["schemas"]["AuthenticationExtensionsPRFInputs"];
+        };
+        AuthenticationExtensionsPRFInputs: {
+            eval?: components["schemas"]["AuthenticationExtensionsPRFValues"];
+            evalByCredential?: {
+                [key: string]: components["schemas"]["AuthenticationExtensionsPRFValues"];
+            };
+        };
+        AuthenticationExtensionsPRFValues: {
+            first: components["schemas"]["BufferSource"];
+            second?: {
+                /** @description The ArrayBuffer instance referenced by the array. */
+                buffer: string | {
+                    /** @description Read-only. The length of the ArrayBuffer (in bytes). */
+                    byteLength: number;
+                };
+                /** @description The length in bytes of the array. */
+                byteLength: number;
+                /** @description The offset in bytes of the array. */
+                byteOffset: number;
+            } | string;
+        };
+        AuthenticatorSelectionCriteria: {
+            /** @enum {string} */
+            authenticatorAttachment?: "platform" | "cross-platform";
+            requireResidentKey?: boolean;
+            /** @enum {string} */
+            residentKey?: "required" | "discouraged" | "preferred";
+            /** @enum {string} */
+            userVerification?: "required" | "discouraged" | "preferred";
         };
         AutomaticSettings: {
             /** @description A series somebody follows has a new episode. */
@@ -7510,6 +7656,17 @@ export interface components {
             /** @description How light the accent has to be against black. */
             minimumContrast: number;
         };
+        BufferSource: {
+            /** @description The ArrayBuffer instance referenced by the array. */
+            buffer: string | {
+                /** @description Read-only. The length of the ArrayBuffer (in bytes). */
+                byteLength: number;
+            };
+            /** @description The length in bytes of the array. */
+            byteLength: number;
+            /** @description The offset in bytes of the array. */
+            byteOffset: number;
+        } | string;
         BulkFailure: {
             titleId: string;
             name: string;
@@ -9059,6 +9216,16 @@ export interface components {
             name: string | null;
             synopsis: string | null;
         };
+        PasskeyView: {
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** @description Whether the passkey is kept in a password manager or cloud, so it exists on several devices. */
+            synced: boolean;
+        };
         PaymentAdminView: {
             /** @description Null once the account is deleted. The email address stays. */
             viewer: {
@@ -9575,6 +9742,51 @@ export interface components {
             url: string;
             width: number;
             height: number;
+        };
+        PublicKeyCredentialCreationOptionsJSON: {
+            rp: components["schemas"]["PublicKeyCredentialRpEntity"];
+            user: components["schemas"]["PublicKeyCredentialUserEntityJSON"];
+            challenge: string;
+            pubKeyCredParams: components["schemas"]["PublicKeyCredentialParameters"][];
+            timeout?: number;
+            excludeCredentials?: components["schemas"]["PublicKeyCredentialDescriptorJSON"][];
+            authenticatorSelection?: components["schemas"]["AuthenticatorSelectionCriteria"];
+            hints?: components["schemas"]["PublicKeyCredentialHint"][];
+            /** @enum {string} */
+            attestation?: "none" | "direct" | "enterprise" | "indirect";
+            attestationFormats?: components["schemas"]["AttestationFormat"][];
+            extensions?: components["schemas"]["AuthenticationExtensionsClientInputs"];
+        };
+        PublicKeyCredentialDescriptorJSON: {
+            id: string;
+            transports?: string[];
+            type: string;
+        };
+        /** @enum {string} */
+        PublicKeyCredentialHint: "hybrid" | "security-key" | "client-device";
+        PublicKeyCredentialParameters: {
+            alg: number;
+            /** @constant */
+            type: "public-key";
+        };
+        PublicKeyCredentialRequestOptionsJSON: {
+            challenge: string;
+            timeout?: number;
+            rpId?: string;
+            allowCredentials?: components["schemas"]["PublicKeyCredentialDescriptorJSON"][];
+            /** @enum {string} */
+            userVerification?: "required" | "discouraged" | "preferred";
+            hints?: components["schemas"]["PublicKeyCredentialHint"][];
+            extensions?: components["schemas"]["AuthenticationExtensionsClientInputs"];
+        };
+        PublicKeyCredentialRpEntity: {
+            id?: string;
+            name: string;
+        };
+        PublicKeyCredentialUserEntityJSON: {
+            id: string;
+            name: string;
+            displayName: string;
         };
         PublicLanguages: {
             /** @description The language the catalog is written in, such as "en". */
@@ -11107,6 +11319,8 @@ export interface components {
              * @enum {string}
              */
             verification: "optional" | "required";
+            /** @description Whether viewers can sign in with a passkey. */
+            passkeys: boolean;
         };
         ViewerAdminDetail: {
             /** @description The people who share the account, the main profile first. */
@@ -29043,6 +29257,352 @@ export interface operations {
             };
             /** @description Not signed in, or the sign-in ran out. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_listPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyView"][];
+                };
+            };
+            /** @description Not signed in, or the sign-in ran out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_addPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    credential: {
+                        id: string;
+                        rawId: string;
+                        /** @constant */
+                        type: "public-key";
+                        response: {
+                            clientDataJSON: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        /** @default {} */
+                        clientExtensionResults?: {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyView"];
+                };
+            };
+            /** @description The input was refused. "issues" names every field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, or the sign-in ran out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests. "Retry-After" says when to try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_removePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. Nothing comes back. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the sign-in ran out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description What the address names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_renamePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyView"];
+                };
+            };
+            /** @description The input was refused. "issues" names every field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, or the sign-in ran out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description What the address names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_passkeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicKeyCredentialCreationOptionsJSON"];
+                };
+            };
+            /** @description The input was refused. "issues" names every field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, or the sign-in ran out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests. "Retry-After" says when to try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_passkeySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    credential: {
+                        id: string;
+                        rawId: string;
+                        /** @constant */
+                        type: "public-key";
+                        response: {
+                            clientDataJSON: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        /** @default {} */
+                        clientExtensionResults?: {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    device?: {
+                        installationId: string;
+                        name: string;
+                        /**
+                         * @default OTHER
+                         * @enum {string}
+                         */
+                        kind?: "TV" | "MOBILE" | "TABLET" | "DESKTOP" | "OTHER";
+                        platform: string;
+                        model?: string;
+                        appVersion?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewerSignIn"];
+                };
+            };
+            /** @description The input was refused. "issues" names every field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests. "Retry-After" says when to try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ViewerAuth_passkeySignInOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicKeyCredentialRequestOptionsJSON"];
+                };
+            };
+            /** @description Too many requests. "Retry-After" says when to try again. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -62,6 +62,18 @@ export interface AccessConfig {
   email: boolean;
   /** Whether watching needs a confirmed address. */
   verification: 'optional' | 'required';
+  /** Whether viewers can sign in with a passkey. Left out by an API older than passkeys. */
+  passkeys?: boolean;
+}
+
+/** A passkey of the viewer. Nothing in it helps anyone sign in. */
+export interface PasskeyEntry {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** Whether it is kept in a password manager or the cloud, so it exists on several devices. */
+  synced: boolean;
 }
 
 /** A request the API refused, with a message that can be shown to the viewer. */
@@ -255,6 +267,20 @@ export const viewerApi = {
     call<void>('POST', '/two-factor/disable', { password, code }),
   twoFactorRecoveryCodes: (password: string, code: string) =>
     call<{ recoveryCodes: string[] }>('POST', '/two-factor/recovery-codes', { password, code }),
+  /** What the device is asked to sign to sign in with a passkey. */
+  passkeySignInOptions: () => call<Record<string, unknown>>('POST', '/passkeys/sign-in/options'),
+  /** Signs in with what the device signed. */
+  passkeySignIn: (credential: unknown) =>
+    call<SignedIn>('POST', '/passkeys/sign-in', { credential }),
+  passkeys: () => call<PasskeyEntry[]>('GET', '/passkeys'),
+  /** Starts adding a passkey. Answers what the browser needs to make one. */
+  passkeyOptions: (password: string) =>
+    call<Record<string, unknown>>('POST', '/passkeys/options', { password }),
+  addPasskey: (credential: unknown, name: string) =>
+    call<PasskeyEntry>('POST', '/passkeys', { credential, name }),
+  renamePasskey: (id: string, name: string) =>
+    call<PasskeyEntry>('PATCH', `/passkeys/${id}`, { name }),
+  removePasskey: (id: string) => call<void>('DELETE', `/passkeys/${id}`),
   logout: () => call<void>('POST', '/logout'),
   rename: (displayName: string) => call<Viewer>('PATCH', '/me', { displayName }),
   changePassword: (currentPassword: string, newPassword: string) =>

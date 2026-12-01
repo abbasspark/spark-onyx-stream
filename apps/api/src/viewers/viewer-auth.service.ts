@@ -10,6 +10,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@onyx/database';
+import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import { LoginThrottleService } from '../auth/login-throttle.service.js';
 import { hashPassword, needsRehash, verifyPassword } from '../auth/password-hasher.js';
 import type { RequestInfo } from '../auth/request-info.js';
@@ -17,6 +18,7 @@ import { AppConfig } from '../config/app-config.js';
 import type {
   ChangeViewerPasswordInput,
   LoginViewerInput,
+  PasskeyLoginInput,
   RegisterViewerInput,
   UpdateOwnViewerInput,
 } from './viewer.schemas.js';
@@ -28,6 +30,7 @@ import {
 } from './viewer.view.js';
 import { ACCESS_SELECT, accessOf, runningAt, type ViewerAccess } from '../billing/entitlement.js';
 import { type OwnedTitle, toOwnedTitles, validAt } from '../purchases/purchase-rules.js';
+import { ViewerPasskeysService } from './viewer-passkeys.service.js';
 import { ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { ViewerDevicesService } from './viewer-devices.service.js';
 import { ViewerEmailService } from './viewer-email.service.js';
@@ -72,6 +75,8 @@ export interface ViewerAccessConfig {
   email: boolean;
   /** Whether a viewer must confirm their address before they can watch. */
   verification: 'optional' | 'required';
+  /** Whether viewers can sign in with a passkey. */
+  passkeys: boolean;
 }
 
 /** Everything a viewer does with their own account. */
@@ -89,6 +94,7 @@ export class ViewerAuthService {
     @Inject(ViewerProfilesService) private readonly profiles: ViewerProfilesService,
     @Inject(ViewerDevicesService) private readonly devices: ViewerDevicesService,
     @Inject(ViewerTwoFactorService) private readonly twoFactor: ViewerTwoFactorService,
+    @Inject(ViewerPasskeysService) private readonly passkeys: ViewerPasskeysService,
   ) {}
 
   /** What the viewer's subscription opens: everything, or some packages. Null without one. */
@@ -117,6 +123,7 @@ export class ViewerAuthService {
       playback: this.config.catalogPlayback,
       email: this.emails.enabled,
       verification: this.config.viewerVerificationRequired ? 'required' : 'optional',
+      passkeys: this.passkeys.enabled,
     };
   }
 
@@ -224,6 +231,31 @@ export class ViewerAuthService {
           ? { passwordHash: await hashPassword(input.password) }
           : {}),
       },
+    });
+    const device = input.device ? await this.devices.remember(viewer.id, input.device) : null;
+    const { token, session } = await this.sessions.create(viewer.id, info, device?.id);
+    return {
+      viewer: toViewerView(updated),
+      profile: toProfileView(await this.profiles.main(updated)),
+      token,
+      expiresAt: session.expiresAt,
+      chooseProfile: session.profileLocked,
+    };
+  }
+
+  /**
+   * Signs a viewer in with a passkey. The device's own lock was checked with
+   * it, so no password and no code is asked for.
+   *
+   * @throws UnauthorizedException with one message for every cause.
+   */
+  async loginWithPasskey(input: PasskeyLoginInput, info: RequestInfo): Promise<ViewerSignIn> {
+    const viewer = await this.passkeys.finishSignIn(
+      input.credential as unknown as AuthenticationResponseJSON,
+    );
+    const updated = await this.prisma.viewer.update({
+      where: { id: viewer.id },
+      data: { lastLoginAt: new Date() },
     });
     const device = input.device ? await this.devices.remember(viewer.id, input.device) : null;
     const { token, session } = await this.sessions.create(viewer.id, info, device?.id);

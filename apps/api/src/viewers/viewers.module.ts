@@ -6,6 +6,7 @@ import { AudienceInterceptor } from './audience.interceptor.js';
 import { DeviceCodesService } from './device-codes.service.js';
 import { ViewerAuthController } from './viewer-auth.controller.js';
 import { ViewerAuthGuard } from './viewer-auth.guard.js';
+import { ViewerPasskeysService } from './viewer-passkeys.service.js';
 import { ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { ViewerAuthService } from './viewer-auth.service.js';
 import { ViewerDevicesController } from './viewer-devices.controller.js';
@@ -42,6 +43,7 @@ import { ViewersAdminService } from './viewers-admin.service.js';
     ViewerEmailService,
     ViewerAuthService,
     ViewerTwoFactorService,
+    ViewerPasskeysService,
     ViewerAuthGuard,
     ViewersAdminService,
     // Every request is answered for somebody: see the interceptor.
