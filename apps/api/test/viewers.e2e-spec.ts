@@ -78,6 +78,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Viewer accounts (e2e)', () => {
         playback: 'open',
         email: false,
         verification: 'optional',
+        passkeys: false,
       });
     });
 
