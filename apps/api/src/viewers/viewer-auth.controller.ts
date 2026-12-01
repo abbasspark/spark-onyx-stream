@@ -17,6 +17,11 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/server';
 import type { Request, Response } from 'express';
 import { Public } from '../auth/auth.decorators.js';
 import { requestInfo } from '../auth/request-info.js';
@@ -43,6 +48,14 @@ import {
   type ViewerTwoFactorProveInput,
   viewerTwoFactorProveSchema,
   type LoginViewerInput,
+  type PasskeyAddInput,
+  passkeyAddSchema,
+  type PasskeyBeginInput,
+  passkeyBeginSchema,
+  type PasskeyLoginInput,
+  passkeyLoginSchema,
+  type PasskeyRenameInput,
+  passkeyRenameSchema,
   loginViewerSchema,
   type RegisterViewerInput,
   registerViewerSchema,
@@ -58,6 +71,7 @@ import {
   ViewerAuthService,
   type ViewerSignIn,
 } from './viewer-auth.service.js';
+import { type PasskeyView, ViewerPasskeysService } from './viewer-passkeys.service.js';
 import { type ViewerTwoFactorSetup, ViewerTwoFactorService } from './viewer-two-factor.service.js';
 import { type EmailChangeResult, ViewerEmailService } from './viewer-email.service.js';
 import {
@@ -78,6 +92,8 @@ const SIGN_INS = { name: 'viewer-login', limit: 30, windowSeconds: 300 };
 const MAIL_REQUESTS = { name: 'viewer-mail', limit: 8, windowSeconds: 900 };
 /** Codes and passwords tried while setting up or switching off two-factor sign-in. */
 const TWO_FACTOR = { name: 'viewer-two-factor', limit: 10, windowSeconds: 900 };
+/** Adding passkeys: each one takes two requests, and needs the password. */
+const PASSKEY_SETUP = { name: 'viewer-passkey-setup', limit: 30, windowSeconds: 900 };
 /** Tries of a link's token from one address. Tokens cannot be guessed; this stops trying anyway. */
 const LINK_USES = { name: 'viewer-link', limit: 20, windowSeconds: 900 };
 
@@ -93,6 +109,7 @@ export class ViewerAuthController {
     @Inject(ViewerEmailService) private readonly emails: ViewerEmailService,
     @Inject(ViewerProfilesService) private readonly profiles: ViewerProfilesService,
     @Inject(ViewerTwoFactorService) private readonly twoFactor: ViewerTwoFactorService,
+    @Inject(ViewerPasskeysService) private readonly passkeys: ViewerPasskeysService,
   ) {}
 
   /** What the website needs to know to show the right buttons. */
@@ -175,6 +192,97 @@ export class ViewerAuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<ViewerSignIn> {
     return this.signedIn(await this.auth.login(body, requestInfo(request)), request, response);
+  }
+
+  /** Starts signing in with a passkey: the challenge the device signs. */
+  @Public()
+  @RateLimit(SIGN_INS)
+  @Post('passkeys/sign-in/options')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  passkeySignInOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
+    return this.passkeys.beginSignIn();
+  }
+
+  /** Signs a viewer in with what the device signed. */
+  @Public()
+  @RateLimit(SIGN_INS)
+  @Post('passkeys/sign-in')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async passkeySignIn(
+    @Body(new ZodValidationPipe(passkeyLoginSchema)) body: PasskeyLoginInput,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<ViewerSignIn> {
+    return this.signedIn(
+      await this.auth.loginWithPasskey(body, requestInfo(request)),
+      request,
+      response,
+    );
+  }
+
+  /** The passkeys of the viewer. */
+  @ViewerOnly()
+  @Get('passkeys')
+  @Header('Cache-Control', 'no-store')
+  listPasskeys(@CurrentViewer() identity: ViewerIdentity): Promise<PasskeyView[]> {
+    return this.passkeys.list(identity.viewer.id);
+  }
+
+  /** Starts adding a passkey, given the password: the options the browser needs. */
+  @ViewerOnly()
+  @RateLimit(PASSKEY_SETUP)
+  @Post('passkeys/options')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  passkeyOptions(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(passkeyBeginSchema)) body: PasskeyBeginInput,
+  ): Promise<PublicKeyCredentialCreationOptionsJSON> {
+    assertUnrestricted();
+    return this.passkeys.beginRegistration(identity, body.password);
+  }
+
+  /** Keeps the passkey the browser made. */
+  @ViewerOnly()
+  @RateLimit(PASSKEY_SETUP)
+  @Post('passkeys')
+  @Header('Cache-Control', 'no-store')
+  addPasskey(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Body(new ZodValidationPipe(passkeyAddSchema)) body: PasskeyAddInput,
+  ): Promise<PasskeyView> {
+    assertUnrestricted();
+    return this.passkeys.finishRegistration(
+      identity,
+      body.credential as unknown as RegistrationResponseJSON,
+      body.name,
+    );
+  }
+
+  /** Renames a passkey. */
+  @ViewerOnly()
+  @Patch('passkeys/:id')
+  renamePasskey(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(passkeyRenameSchema)) body: PasskeyRenameInput,
+  ): Promise<PasskeyView> {
+    assertUnrestricted();
+    return this.passkeys.rename(identity.viewer.id, id, body.name);
+  }
+
+  /** Removes a passkey. */
+  @ViewerOnly()
+  @Delete('passkeys/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removePasskey(
+    @CurrentViewer() identity: ViewerIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    assertUnrestricted();
+    await this.passkeys.remove(identity.viewer.id, id);
   }
 
   /** Signs this device out. */

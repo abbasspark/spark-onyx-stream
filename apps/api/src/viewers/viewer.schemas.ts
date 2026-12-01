@@ -54,6 +54,41 @@ export const viewerTwoFactorProveSchema = z.object({
 });
 export type ViewerTwoFactorProveInput = z.infer<typeof viewerTwoFactorProveSchema>;
 
+/**
+ * What a browser answers a WebAuthn request with. The library checks every
+ * part of it against the challenge; here it is only kept to a sane shape and size.
+ */
+const webAuthnResponse = z.looseObject({
+  id: z.string().min(1).max(1400),
+  rawId: z.string().min(1).max(1400),
+  type: z.literal('public-key'),
+  response: z.looseObject({ clientDataJSON: z.string().min(1).max(8192) }),
+  clientExtensionResults: z.looseObject({}).default({}),
+});
+
+/** Starting to add a passkey. */
+export const passkeyBeginSchema = z.object({ password: currentPassword });
+export type PasskeyBeginInput = z.infer<typeof passkeyBeginSchema>;
+
+const passkeyNameSchema = z.string().trim().min(1, 'Give it a name').max(60);
+
+/** What the browser made, with the name the viewer gives the passkey. */
+export const passkeyAddSchema = z.object({
+  credential: webAuthnResponse,
+  name: passkeyNameSchema,
+});
+export type PasskeyAddInput = z.infer<typeof passkeyAddSchema>;
+
+export const passkeyRenameSchema = z.object({ name: passkeyNameSchema });
+export type PasskeyRenameInput = z.infer<typeof passkeyRenameSchema>;
+
+/** What the device signed to sign in. Apps may send what they are, as with a password. */
+export const passkeyLoginSchema = z.object({
+  credential: webAuthnResponse,
+  device: deviceInfoSchema.optional(),
+});
+export type PasskeyLoginInput = z.infer<typeof passkeyLoginSchema>;
+
 export const updateOwnViewerSchema = z.object({ displayName: displayNameSchema });
 export type UpdateOwnViewerInput = z.infer<typeof updateOwnViewerSchema>;
 

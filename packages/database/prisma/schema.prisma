@@ -119,6 +119,30 @@ model ViewerRecoveryCode {
   @@map("viewer_recovery_codes")
 }
 
+model ViewerPasskey {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  viewerId     String    @db.Uuid
+  viewer       Viewer    @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  /// The id the authenticator gave the credential, as base64url.
+  credentialId String    @unique
+  /// The public key (COSE). The private key never leaves the viewer's device.
+  publicKey    Bytes
+  /// How often the authenticator signed, when it counts. A value that does not rise hints at a clone.
+  counter      Int       @default(0)
+  /// How the authenticator can be reached: internal, usb, nfc, ble, hybrid.
+  transports   String[]  @default([])
+  /// Whether it is kept on one device or synced between several.
+  deviceType   String
+  backedUp     Boolean   @default(false)
+  /// What the viewer calls it, such as "Laptop".
+  name         String
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([viewerId])
+  @@map("viewer_passkeys")
+}
+
 model AdminSession {
   id         String    @id @default(uuid(7)) @db.Uuid
   adminId    String    @db.Uuid
@@ -171,6 +195,7 @@ model Viewer {
   /// The last code step accepted, so a code works once.
   totpLastStep  Int?
   recoveryCodes ViewerRecoveryCode[]
+  passkeys      ViewerPasskey[]
 
   sessions      ViewerSession[]
   devices       ViewerDevice[]

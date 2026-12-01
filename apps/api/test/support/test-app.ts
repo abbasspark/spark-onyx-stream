@@ -88,6 +88,13 @@ export class FakeRedis {
     return 'OK';
   }
 
+  /** "GETDEL key": reads a value and removes it. */
+  async getdel(key: string): Promise<string | null> {
+    const value = this.strings.get(key) ?? null;
+    this.strings.delete(key);
+    return value;
+  }
+
   async pexpire(): Promise<number> {
     return 1;
   }
