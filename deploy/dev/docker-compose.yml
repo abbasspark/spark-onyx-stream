@@ -41,7 +41,7 @@ services:
   # Receives streams pushed by encoders, for live channels of that kind. It asks
   # the API on the host before it lets a connection in.
   ingest:
-    image: bluenviron/mediamtx:1.21.4
+    image: bluenviron/mediamtx:1.22.1
     restart: unless-stopped
     environment:
       MTX_AUTHHTTPADDRESS: http://host.docker.internal:${API_PORT:-3000}/v1/live/ingest/auth
