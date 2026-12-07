@@ -187,7 +187,7 @@ services:
   # API before it lets a connection in. Only the two ports for encoders are
   # published: reading streams and the control API stay in the internal network.
   ingest:
-    image: bluenviron/mediamtx:1.21.4
+    image: bluenviron/mediamtx:1.22.1
     restart: unless-stopped
     environment:
       MTX_AUTHHTTPADDRESS: http://api:3000/v1/live/ingest/auth
